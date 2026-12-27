@@ -1,0 +1,7 @@
+# ESP32-MochiBit 8 MiB Flash Partition Table (Dual 2.0 MiB OTA + 3.875 MiB LittleFS pets)
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x009000, 0x010000,
+otadata,  data, ota,      0x019000, 0x002000,
+ota_0,    app,  ota_0,    0x020000, 0x200000,
+ota_1,    app,  ota_1,    0x220000, 0x200000,
+pets,     data, littlefs, 0x420000, 0x3E0000,

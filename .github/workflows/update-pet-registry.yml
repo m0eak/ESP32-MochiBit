@@ -1,0 +1,42 @@
+name: Update Community Plugin Registry
+
+on:
+  schedule:
+    - cron: "0 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  index-plugins:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan GitHub topics (pet/food/game) & validate packs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 tools/pet_registry_indexer.py \
+            --scan-github \
+            --kind all \
+            --out community/registry.json
+
+      - name: Commit updated registry if changed
+        run: |
+          if git diff --quiet community/registry.json; then
+            echo "Registry unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add community/registry.json
+          git commit -m "chore(community): refresh unified pet/food/game registry"
+          git push

@@ -1,0 +1,2 @@
+set(MOCHI_BOARD_ID "esp32s3_st7789_240_3btn")
+set(MOCHI_CHIP_ID 9)

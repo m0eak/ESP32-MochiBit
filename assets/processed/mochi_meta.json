@@ -1,0 +1,80 @@
+{
+  "input": "assets/raw/pet_sheet_2x2_raw.jpg",
+  "mode": "sheet2x2",
+  "shared_pitch_px": 12.25,
+  "sprite_size": [
+    32,
+    32
+  ],
+  "frame_count": 4,
+  "frames": [
+    {
+      "name": "IDLE",
+      "mask_mode": "chroma_key",
+      "estimated_pitch_px": 12.25,
+      "used_pitch_px": 12.25,
+      "phase_xy": [
+        8.25,
+        7.5
+      ],
+      "native_bbox_cells": [
+        30,
+        24
+      ]
+    },
+    {
+      "name": "HAPPY",
+      "mask_mode": "chroma_key",
+      "estimated_pitch_px": 12.25,
+      "used_pitch_px": 12.25,
+      "phase_xy": [
+        7.75,
+        8.0
+      ],
+      "native_bbox_cells": [
+        30,
+        24
+      ]
+    },
+    {
+      "name": "EAT",
+      "mask_mode": "chroma_key",
+      "estimated_pitch_px": 12.25,
+      "used_pitch_px": 12.25,
+      "phase_xy": [
+        8.0,
+        7.25
+      ],
+      "native_bbox_cells": [
+        30,
+        24
+      ]
+    },
+    {
+      "name": "SLEEP",
+      "mask_mode": "chroma_key",
+      "estimated_pitch_px": 12.39,
+      "used_pitch_px": 12.25,
+      "phase_xy": [
+        8.0,
+        0.25
+      ],
+      "native_bbox_cells": [
+        30,
+        23
+      ]
+    }
+  ],
+  "palette_size": 9,
+  "palette_hex": [
+    "#000000",
+    "#201D2F",
+    "#6A676C",
+    "#AAA49F",
+    "#FE8EA4",
+    "#6CE1B0",
+    "#D8CFC1",
+    "#FED55A",
+    "#FEF7ED"
+  ]
+}

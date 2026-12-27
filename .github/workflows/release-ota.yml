@@ -1,0 +1,345 @@
+name: Build & Publish Zero-Server Web OTA Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      bump:
+        description: 'Version bump mode (patch=+0.0.1, minor=+0.1.0, major=+1.0.0, custom=use custom_version)'
+        required: true
+        default: 'patch'
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - custom
+      custom_version:
+        description: 'Exact SemVer without leading v (only used when bump=custom, e.g. 1.5.0-rc.1)'
+        required: false
+        default: ''
+        type: string
+      notes:
+        description: 'Short changelog shown in watch portal & GitHub Release'
+        required: false
+        default: ''
+        type: string
+      allow_downgrade:
+        description: 'Allow publishing an older version over the current Pages manifest'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "ota-pages"
+  cancel-in-progress: false
+
+jobs:
+  prepare-release:
+    runs-on: ubuntu-latest
+    outputs:
+      should_release: ${{ steps.prep.outputs.should_release }}
+      version: ${{ steps.prep.outputs.version }}
+      tag: ${{ steps.prep.outputs.tag }}
+      release_sha: ${{ steps.prep.outputs.release_sha }}
+      notes: ${{ steps.prep.outputs.notes }}
+    steps:
+      - name: Checkout repository (full history & tags)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version, guard downgrade, and auto-tag release
+        id: prep
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_FULL: ${{ github.repository }}
+          INPUT_BUMP: ${{ inputs.bump }}
+          INPUT_CUSTOM: ${{ inputs.custom_version }}
+          INPUT_NOTES: ${{ inputs.notes }}
+          ALLOW_DOWNGRADE: ${{ inputs.allow_downgrade }}
+        run: |
+          set -euo pipefail
+          REPO_NAME="${REPO_FULL#*/}"
+          LIVE_MANIFEST_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/ota/latest.json"
+
+          check_downgrade() {
+            local target_ver="$1"
+            local args=(--check-downgrade-url "$LIVE_MANIFEST_URL" --expected-version "$target_ver")
+            if [ "${ALLOW_DOWNGRADE,,}" = "true" ]; then
+              args+=(--allow-downgrade)
+            fi
+            python3 tools/pack_ota_release.py "${args[@]}"
+          }
+
+          emit_outputs() {
+            local should="$1" ver="$2" tag="$3" sha="$4" note="$5"
+            {
+              echo "should_release=${should}"
+              echo "version=${ver}"
+              echo "tag=${tag}"
+              echo "release_sha=${sha}"
+              echo "notes<<EOF_RELEASE_NOTES"
+              printf '%s\n' "${note}"
+              echo "EOF_RELEASE_NOTES"
+            } >> "$GITHUB_OUTPUT"
+          }
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if [ "$EVENT_NAME" = "push" ] && [ "$REF" = "refs/heads/main" ]; then
+            CMAKE_CHANGED="true"
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              if ! git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- firmware/CMakeLists.txt | grep -q '^firmware/CMakeLists.txt$'; then
+                CMAKE_CHANGED="false"
+              fi
+            fi
+
+            VER="$(python3 tools/release_version.py read)"
+            TAG="v${VER}"
+
+            if [ "$CMAKE_CHANGED" != "true" ]; then
+              echo "firmware/CMakeLists.txt unchanged on main; skipping OTA release."
+              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" ""
+              exit 0
+            fi
+            if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+              echo "Tag ${TAG} already exists; skipping duplicate release."
+              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" ""
+              exit 0
+            fi
+
+            check_downgrade "$VER"
+            git tag -a "$TAG" -m "ESP32-MochiBit ${TAG}" "$HEAD_SHA"
+            git push origin "refs/tags/${TAG}"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "ESP32-MochiBit release ${TAG}"
+
+          elif [ "$EVENT_NAME" = "push" ] && [[ "$REF" == refs/tags/v* ]]; then
+            VER="${REF_NAME#v}"
+            TAG="${REF_NAME}"
+            python3 tools/release_version.py check --expected "$VER"
+            check_downgrade "$VER"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "ESP32-MochiBit release ${TAG}"
+
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            if [ "$REF" != "refs/heads/main" ]; then
+              echo "Refusing manual OTA release from non-main ref '${REF}'. Switch to main first." >&2
+              exit 1
+            fi
+            CUR_VER="$(python3 tools/release_version.py read)"
+            VER="$(python3 tools/release_version.py bump "$INPUT_BUMP" --custom "$INPUT_CUSTOM")"
+            TAG="v${VER}"
+            if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+              echo "Tag ${TAG} already exists. Pick a newer version or bump kind." >&2
+              exit 1
+            fi
+
+            check_downgrade "$VER"
+
+            if [ "$VER" != "$CUR_VER" ]; then
+              python3 tools/release_version.py bump "$INPUT_BUMP" --custom "$INPUT_CUSTOM" --write >/dev/null
+              git add firmware/CMakeLists.txt
+              git commit -m "chore(release): bump firmware version to ${TAG}"
+              git push origin HEAD:main
+            fi
+            RELEASE_SHA="$(git rev-parse HEAD)"
+            git tag -a "$TAG" -m "ESP32-MochiBit ${TAG}" "$RELEASE_SHA"
+            git push origin "refs/tags/${TAG}"
+            NOTES="${INPUT_NOTES:-ESP32-MochiBit release ${TAG}}"
+            emit_outputs "true" "$VER" "$TAG" "$RELEASE_SHA" "$NOTES"
+
+          else
+            echo "Unsupported trigger ${EVENT_NAME} (${REF}); skipping."
+            emit_outputs "false" "" "" "$HEAD_SHA" ""
+          fi
+
+  build-boards:
+    needs: prepare-release
+    if: needs.prepare-release.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:v5.5.5
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - board: waveshare_s3_amoled_216
+            target: esp32s3
+            max_ota_bytes: 3145728
+          - board: esp32s3_st7789_240_3btn
+            target: esp32s3
+            max_ota_bytes: 1572864
+    steps:
+      - name: Checkout tagged release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_sha }}
+
+      - name: Build ${{ matrix.board }} firmware (app + merged full.bin)
+        working-directory: firmware
+        env:
+          BOARD_SLUG: ${{ matrix.board }}
+          IDF_TARGET: ${{ matrix.target }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+        run: |
+          . "${IDF_PATH:-/opt/esp/idf}/export.sh"
+          BUILD_DIR="build_${BOARD_SLUG}"
+          SDK_PATH="${PWD}/${BUILD_DIR}/sdkconfig"
+          idf.py -B "$BUILD_DIR" -DBOARD="$BOARD_SLUG" -DSDKCONFIG="$SDK_PATH" -DPROJECT_VER="$RELEASE_VERSION" build
+          idf.py -B "$BUILD_DIR" -DBOARD="$BOARD_SLUG" -DSDKCONFIG="$SDK_PATH" -DPROJECT_VER="$RELEASE_VERSION" merge-bin -o "${BOARD_SLUG}_full.bin"
+
+      - name: Verify built app binary & stage per-board artifacts
+        env:
+          BOARD_SLUG: ${{ matrix.board }}
+          RELEASE_VERSION: ${{ needs.prepare-release.outputs.version }}
+          MAX_OTA_BYTES: ${{ matrix.max_ota_bytes }}
+        run: |
+          mkdir -p "stage/${BOARD_SLUG}"
+          APP_BIN="firmware/build_${BOARD_SLUG}/esp32_mochibit.bin"
+          python3 tools/pack_ota_release.py --app-bin "$APP_BIN" --inspect-only \
+            --expected-board "$BOARD_SLUG" --expected-version "$RELEASE_VERSION" --max-size "$MAX_OTA_BYTES"
+          cp "$APP_BIN" "stage/${BOARD_SLUG}/${BOARD_SLUG}_v${RELEASE_VERSION}_app.bin"
+          cp "firmware/build_${BOARD_SLUG}/${BOARD_SLUG}_full.bin" "stage/${BOARD_SLUG}/${BOARD_SLUG}_v${RELEASE_VERSION}_full.bin"
+          cp "firmware/build_${BOARD_SLUG}/ota_data_initial.bin" "stage/${BOARD_SLUG}/${BOARD_SLUG}_ota_data_initial.bin"
+
+      - name: Upload per-board firmware artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: board-${{ matrix.board }}
+          path: stage/${{ matrix.board }}
+
+  publish-release-and-pages:
+    needs: [prepare-release, build-boards]
+    if: needs.prepare-release.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout tagged release commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_sha }}
+
+      - name: Download all board firmware artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: board-*
+          path: staged-boards
+          merge-multiple: true
+
+      - name: Pack unified multi-board latest.json, release dir & static Pages site
+        env:
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_FULL: ${{ github.repository }}
+          RAW_VER: ${{ needs.prepare-release.outputs.version }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          NOTES: ${{ needs.prepare-release.outputs.notes }}
+        run: |
+          REPO_NAME="${REPO_FULL#*/}"
+          PAGES_BASE="https://${REPO_OWNER}.github.io/${REPO_NAME}/ota"
+          RELEASE_URL="https://github.com/${REPO_FULL}/releases/tag/${TAG}"
+
+          mkdir -p dist/ota dist/manual dist/sim
+          shopt -s nullglob
+          EXPECTED_SPECS=("waveshare_s3_amoled_216:3145728" "esp32s3_st7789_240_3btn:1572864")
+          STAGED_APPS=(staged-boards/*_app.bin)
+          if [ "${#STAGED_APPS[@]}" -ne "${#EXPECTED_SPECS[@]}" ]; then
+            echo "Unexpected staged *_app.bin count: got ${#STAGED_APPS[@]}, expected ${#EXPECTED_SPECS[@]}" >&2
+            exit 1
+          fi
+          for board_spec in "${EXPECTED_SPECS[@]}"; do
+            BOARD_SLUG="${board_spec%%:*}"
+            MAX_OTA_BYTES="${board_spec##*:}"
+            app_bin="staged-boards/${BOARD_SLUG}_v${RAW_VER}_app.bin"
+            if [ ! -f "$app_bin" ]; then echo "Missing expected staged board artifact: $app_bin" >&2; exit 1; fi
+            python3 tools/pack_ota_release.py \
+              --app-bin "$app_bin" \
+              --out-dir dist/ota \
+              --base-url "$PAGES_BASE" \
+              --release-url "$RELEASE_URL" \
+              --notes "$NOTES" \
+              --expected-board "$BOARD_SLUG" --expected-version "$RAW_VER" --max-size "$MAX_OTA_BYTES"
+          done
+          cp staged-boards/*_full.bin staged-boards/*_ota_data_initial.bin dist/
+          cp -r docs/manual/. dist/manual/
+          cp platform/sim_web/index.html dist/sim/index.html
+
+      - name: Create or update GitHub Release with all board attachments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+          TAG: ${{ needs.prepare-release.outputs.tag }}
+          NOTES: ${{ needs.prepare-release.outputs.notes }}
+          BUILD_SHA: ${{ needs.prepare-release.outputs.release_sha }}
+        run: |
+          if gh release view "$TAG" --repo "$REPO_FULL" >/dev/null 2>&1; then
+            # Guard immutable versioned OTA URLs: never overwrite an existing *_app.bin on the same tag
+            # with different bytes (cached latest.json clients would fail SHA-256 verification!).
+            EXISTING_ASSETS=$(gh release view "$TAG" --repo "$REPO_FULL" --json assets --jq '.assets[].name')
+            TMP_CHK=$(mktemp -d)
+            for app_path in dist/ota/*_app.bin; do
+              app_name=$(basename "$app_path")
+              if printf '%s\n' "$EXISTING_ASSETS" | grep -Fxq "$app_name"; then
+                gh release download "$TAG" --repo "$REPO_FULL" --pattern "$app_name" --dir "$TMP_CHK" --clobber
+                NEW_SHA=$(sha256sum "$app_path" | awk '{print $1}')
+                OLD_SHA=$(sha256sum "$TMP_CHK/$app_name" | awk '{print $1}')
+                if [ "$NEW_SHA" != "$OLD_SHA" ]; then
+                  echo "Refusing to overwrite immutable OTA asset '$app_name' on release $TAG with different bytes (old=$OLD_SHA new=$NEW_SHA). Bump the version number instead." >&2
+                  rm -rf "$TMP_CHK"
+                  exit 1
+                fi
+              fi
+            done
+            rm -rf "$TMP_CHK"
+            gh release upload "$TAG" --repo "$REPO_FULL" --clobber \
+              dist/ota/*_app.bin dist/*_full.bin dist/*_ota_data_initial.bin
+          else
+            gh release create "$TAG" --repo "$REPO_FULL" \
+              --target "$BUILD_SHA" \
+              --title "ESP32-MochiBit $TAG" \
+              --notes "$NOTES" \
+              dist/ota/*_app.bin dist/*_full.bin dist/*_ota_data_initial.bin
+          fi
+
+      - name: Retain recent previous OTA *_app.bin files in Pages (prevents 404 for cached manifests)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          mkdir -p dist/ota
+          TAGS=$(gh release list --repo "$REPO_FULL" --limit 4 --json tagName -q '.[].tagName')
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            APP_COUNT=$(gh release view "$tag" --repo "$REPO_FULL" --json assets \
+              --jq '[.assets[].name | select(endswith("_app.bin"))] | length')
+            if [ "$APP_COUNT" -eq 0 ]; then
+              echo "Skipping release $tag (no *_app.bin OTA assets)"
+              continue
+            fi
+            gh release download "$tag" --repo "$REPO_FULL" --pattern '*_app.bin' --dir dist/ota --skip-existing
+          done <<< "$TAGS"
+
+      - name: Upload Pages artifact (OTA + interactive manual + simulator)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

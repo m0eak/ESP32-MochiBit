@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "topics": {
+    "pet": "esp32-mochibit-pet",
+    "food": "esp32-mochibit-food",
+    "game": "esp32-mochibit-game"
+  },
+  "generated_at": "2026-12-26T00:00:00Z",
+  "repo_count": 0,
+  "pet_count": 0,
+  "food_count": 0,
+  "game_count": 0,
+  "pets": [],
+  "foods": [],
+  "games": [],
+  "rejected_count": 0
+}

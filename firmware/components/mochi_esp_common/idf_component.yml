@@ -1,0 +1,5 @@
+dependencies:
+  idf:
+    version: ">=5.5.5"
+  # Shared LittleFS driver for `/pets` hot-loadable .tspr storage across all boards
+  joltwallet/littlefs: "^1.16.0"

@@ -1,0 +1,56 @@
+name: CI Unit & VM Parity Tests
+
+on:
+  push:
+    branches: ['main', 'feat/**']
+  pull_request:
+
+jobs:
+  pc-tests-and-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build PC core tests
+        run: |
+          cmake -S . -B build
+          cmake --build build -j
+
+      - name: Run C++ unit tests & Python/JS MochiVM golden parity via CTest
+        run: ctest --test-dir build --output-on-failure
+
+      - name: Run Python tooling & version tests
+        run: python3 -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Syntax-check Portal, Simulator & Manual JS
+        run: |
+          node --check docs/manual/manual-data.js
+          python3 -c '
+          import re, subprocess, tempfile
+          for path in [
+              "platform/sim_web/index.html",
+              "firmware/components/mochi_esp_common/src/wifi_portal.cpp",
+              "docs/manual/index.html",
+          ]:
+              txt = open(path, encoding="utf-8").read()
+              scripts = [m.group(1) for m in re.finditer(r"<script>(.*?)</script>", txt, re.S) if m.group(1).strip()]
+              assert scripts, f"no inline <script> in {path}"
+              for idx, body in enumerate(scripts):
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
+                      tf.write(body)
+                      name = tf.name
+                  r = subprocess.run(["node", "--check", name], capture_output=True, text=True)
+                  assert r.returncode == 0, f"{path}[{idx}]: {r.stderr}"
+              print(f"node --check OK: {path}")
+          '

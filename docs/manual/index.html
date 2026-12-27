@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ESP32-MochiBit 交互使用说明书</title>
+<style>
+  :root {
+    --paper: #f5f6f8;
+    --surface: #ffffff;
+    --ink: #14181f;
+    --muted: #5b6472;
+    --wire: #d6dde6;
+    --signal: #0077cc;
+    --signal-soft: rgba(0, 119, 204, 0.11);
+    --shell-top: #ffffff;
+    --shell-bot: #e9edf3;
+    --shell-edge: #cfd6e0;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "HarmonyOS Sans SC", "PingFang SC", "Noto Sans SC", "Inter", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body.static-export {
+    background: var(--surface);
+  }
+
+  .shell {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 28px 24px 44px;
+  }
+
+  body.static-export .shell {
+    padding: 20px 24px 24px;
+  }
+
+  /* Header */
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--wire);
+    margin-bottom: 22px;
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .brand p {
+    margin: 5px 0 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    max-width: 100%;
+    background: #e9edf2;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 2px;
+  }
+
+  .seg button, .act-btn {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 160ms ease, color 160ms ease;
+  }
+
+  .seg button:hover, .act-btn:hover {
+    color: var(--ink);
+  }
+
+  .seg button.active {
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(20, 24, 31, 0.08);
+  }
+
+  .act-btn {
+    background: var(--surface);
+    border: 1px solid var(--wire);
+    color: var(--ink);
+  }
+
+  .act-btn.on {
+    border-color: var(--signal);
+    color: var(--signal);
+    background: var(--signal-soft);
+  }
+
+  .act-btn:focus-visible, .seg button:focus-visible, .callout:focus-visible, .hotspot:focus-visible, .top-btn:focus-visible {
+    outline: 2px solid var(--signal);
+    outline-offset: 2px;
+  }
+
+  /* Diagram Stage */
+  .stage-card {
+    background: var(--surface);
+    border: 1px solid var(--wire);
+    border-radius: 18px;
+    padding: 24px 22px 26px;
+    position: relative;
+  }
+
+  body.static-export .stage-card {
+    border: 0;
+    padding: 10px 8px 14px;
+  }
+
+  .scene-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .scene-meta h2 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .scene-meta .hint {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .diagram {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 336px minmax(220px, 1fr);
+    align-items: center;
+    gap: 44px;
+    min-height: 440px;
+    padding-top: 24px;
+  }
+
+  /* SVG Leader Layer */
+  .leaders {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 4;
+  }
+
+  .leader-path {
+    fill: none;
+    stroke: #8c99aa;
+    stroke-width: 1.65;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 180ms ease, stroke-width 180ms ease, opacity 200ms ease;
+  }
+
+  .leader-path.dim {
+    opacity: 0.22;
+  }
+
+  .leader-path.hidden-line {
+    opacity: 0;
+  }
+
+  .leader-path.active {
+    stroke: var(--signal);
+    stroke-width: 2.25;
+    opacity: 1;
+  }
+
+  .leader-path.animate-draw {
+    animation: drawLine 420ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+
+  @keyframes drawLine {
+    from { stroke-dashoffset: var(--len, 300); }
+    to   { stroke-dashoffset: 0; }
+  }
+
+  .leader-dot {
+    fill: var(--signal);
+    stroke: #ffffff;
+    stroke-width: 2;
+    transition: fill 180ms ease, stroke 180ms ease, opacity 180ms ease;
+  }
+
+  .leader-dot.active {
+    fill: var(--signal);
+    stroke: #ffffff;
+    stroke-width: 2.5;
+  }
+
+  .leader-dot.hidden-line {
+    opacity: 0;
+  }
+
+  .leader-ring {
+    fill: none;
+    stroke: var(--signal);
+    stroke-width: 1.5;
+    opacity: 0;
+  }
+
+  .leader-ring.active {
+    opacity: 0.45;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: pulseRing 1.8s ease-out infinite;
+  }
+
+  @keyframes pulseRing {
+    0%   { transform: scale(1); opacity: 0.55; }
+    100% { transform: scale(2.35); opacity: 0; }
+  }
+
+  /* Center Waveshare 2.16" White Matte Cube Chassis */
+  .device-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .chassis {
+    position: relative;
+    width: 312px;
+    aspect-ratio: 1 / 1;
+    border-radius: 38px;
+    background: linear-gradient(155deg, var(--shell-top) 0%, #f5f7fa 52%, var(--shell-bot) 100%);
+    border: 1.5px solid var(--shell-edge);
+    box-shadow:
+      0 22px 44px rgba(15, 24, 38, 0.14),
+      0 5px 14px rgba(15, 24, 38, 0.08),
+      inset 0 2px 2px rgba(255, 255, 255, 0.95),
+      inset 0 -4px 8px rgba(140, 152, 168, 0.22);
+    user-select: none;
+  }
+
+  /* Thin black glass bezel inside the white cube */
+  .bezel-glass {
+    position: absolute;
+    inset: 4.5%;
+    border-radius: 28px;
+    background: #0d1015;
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.14),
+      0 1px 2px rgba(20, 24, 31, 0.18);
+    z-index: 1;
+  }
+
+  .chassis.has-photo {
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+
+  .chassis.has-photo .bezel-glass {
+    display: none;
+  }
+
+  .chassis-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* 3 White Tactile Physical Buttons along the TOP Edge (Left / Center PWR / Right) */
+  .top-btn {
+    position: absolute;
+    top: -10px;
+    width: 44px;
+    height: 11px;
+    transform: translateX(-50%);
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #ffffff 0%, #edf1f6 70%, #d4dce6 100%);
+    border: 1.5px solid #bfc8d6;
+    border-bottom: 0;
+    box-shadow: 0 -1px 3px rgba(20, 24, 31, 0.08);
+    cursor: pointer;
+    z-index: 5;
+    padding: 0;
+    transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
+  }
+
+  .top-btn:hover {
+    border-color: var(--signal);
+    transform: translateX(-50%) translateY(1px);
+  }
+
+  .top-btn.active {
+    background: var(--signal);
+    border-color: var(--signal);
+    transform: translateX(-50%) translateY(1px);
+  }
+
+  .chassis.has-photo .top-btn {
+    background: rgba(0, 119, 204, 0.12);
+    border-color: rgba(0, 119, 204, 0.4);
+  }
+
+  /* Subtle right-edge TF slot detail matching the real Waveshare 2.16" cube */
+  .tf-slot {
+    position: absolute;
+    right: -3px;
+    top: 42%;
+    width: 3px;
+    height: 40px;
+    border-radius: 0 2px 2px 0;
+    background: #c5cedb;
+    pointer-events: none;
+  }
+
+  .chassis.has-photo .tf-slot { display: none; }
+
+  .screen-wrap {
+    position: absolute;
+    overflow: hidden;
+    background: #000000;
+    z-index: 2;
+  }
+
+  .screen-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+
+  /* Interactive Hotspots inside the 480x480 screen */
+  .hotspots {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+  }
+
+  .hotspot {
+    position: absolute;
+    border: 1.5px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    transition: border-color 160ms ease, background 160ms ease;
+  }
+
+  .hotspot:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+    background: rgba(255, 255, 255, 0.06);
+  }
+
+  .hotspot.navigable {
+    border-color: rgba(82, 232, 242, 0.28);
+  }
+
+  .hotspot.navigable:hover {
+    border-color: #52e8f2;
+    background: rgba(82, 232, 242, 0.14);
+  }
+
+  .hotspot.active {
+    border-color: #52e8f2;
+    background: rgba(82, 232, 242, 0.14);
+    box-shadow: 0 0 0 2px rgba(0, 119, 204, 0.35);
+  }
+
+  .jump-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--signal);
+  }
+
+  .demo-bar {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--signal-soft);
+    color: var(--signal);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .demo-bar.on {
+    display: inline-flex;
+  }
+
+  .screen-img.fade-in {
+    animation: screenSwap 220ms ease-out;
+  }
+
+  @keyframes screenSwap {
+    from { opacity: 0.45; transform: scale(0.985); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+
+  .hw-tag {
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    text-align: center;
+  }
+
+  /* Callout Columns */
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+    z-index: 3;
+  }
+
+  .callout {
+    position: relative;
+    display: block;
+    width: 100%;
+    text-align: left;
+    background: var(--paper);
+    border: 1px solid var(--wire);
+    border-radius: 12px;
+    padding: 11px 13px;
+    cursor: pointer;
+    font: inherit;
+    color: var(--ink);
+    transition: border-color 180ms ease, background 180ms ease, opacity 180ms ease, transform 180ms ease;
+  }
+
+  .callout:hover {
+    border-color: #9cb2c9;
+    background: #ffffff;
+  }
+
+  .callout.active {
+    border-color: var(--signal);
+    background: #ffffff;
+    box-shadow: 0 6px 18px rgba(0, 119, 204, 0.10);
+  }
+
+  .callout.dim {
+    opacity: 0.52;
+  }
+
+  .callout-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .callout-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13.5px;
+    font-weight: 700;
+  }
+
+  .num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 999px;
+    background: #e3e8ef;
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+    transition: background 160ms ease, color 160ms ease;
+  }
+
+  .callout.active .num {
+    background: var(--signal);
+    color: #ffffff;
+  }
+
+  .gesture {
+    font-size: 11px;
+    color: var(--muted);
+    background: #ebeff4;
+    padding: 2px 7px;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .callout.active .gesture {
+    background: var(--signal-soft);
+    color: var(--signal);
+  }
+
+  .callout-desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--muted);
+  }
+
+  .callout.active .callout-desc {
+    color: #2b3441;
+  }
+
+  /* Reuse & Chassis Swap Footer */
+  .foot {
+    margin-top: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .foot code {
+    background: #e9edf2;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--ink);
+  }
+
+  .photo-tools {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  body.static-export .controls,
+  body.static-export .foot,
+  body.static-export .scene-meta .hint,
+  body.static-export .hotspot {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .diagram {
+      grid-template-columns: 1fr;
+      gap: 18px;
+      padding-top: 16px;
+    }
+    .device-col { order: -1; }
+    .leaders { display: none; }
+    .chassis { width: min(300px, 82vw); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .leader-path.animate-draw { animation: none; stroke-dashoffset: 0 !important; }
+    .leader-ring.active { animation: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="head">
+    <div class="brand">
+      <h1 id="doc-title">ESP32-MochiBit 使用说明书</h1>
+      <p>单份配置驱动：官网支持点击/自动演示动效引线，GitHub 可一键导出静态高清图解。</p>
+    </div>
+    <div class="controls">
+      <div class="seg" id="scene-tabs" role="tablist" aria-label="说明书页面切换"></div>
+      <div class="seg" role="group" aria-label="标注显示模式">
+        <button id="mode-focus" class="active" type="button">聚焦动效</button>
+        <button id="mode-all" type="button">全部展开</button>
+      </div>
+      <button id="btn-tour" class="act-btn" type="button">自动演示</button>
+    </div>
+  </header>
+
+  <main class="stage-card">
+    <div class="scene-meta">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <h2 id="scene-title"></h2>
+        <span class="demo-bar" id="demo-bar"></span>
+      </div>
+      <span class="hint" id="scene-summary"></span>
+    </div>
+
+    <div class="diagram" id="diagram">
+      <svg class="leaders" id="leaders" aria-hidden="true"></svg>
+
+      <div class="col" id="col-left"></div>
+
+      <div class="device-col">
+        <div class="chassis" id="chassis">
+          <div class="bezel-glass" aria-hidden="true"></div>
+          <img class="chassis-photo" id="chassis-photo" alt="" style="display:none">
+          <div id="hw-buttons"></div>
+          <div class="tf-slot" aria-hidden="true"></div>
+          <div class="screen-wrap" id="screen-wrap">
+            <img class="screen-img" id="screen-img" alt="ESP32-MochiBit 实时界面">
+            <div class="hotspots" id="hotspots"></div>
+          </div>
+        </div>
+        <div class="hw-tag" id="hw-tag"></div>
+      </div>
+
+      <div class="col" id="col-right"></div>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div>数据驱动：<code>docs/manual/manual-data.js</code> · 支持 <code>?mode=static&amp;scene=main_room</code> 一键静态截图</div>
+    <div class="photo-tools">
+      <label class="act-btn" style="cursor:pointer">
+        试用微雪实拍图
+        <input id="photo-in" type="file" accept="image/*" style="display:none">
+      </label>
+      <button id="photo-reset" class="act-btn" type="button" style="display:none">恢复矢量机身</button>
+    </div>
+  </footer>
+</div>
+
+<script src="./manual-data.js"></script>
+<script>
+(() => {
+  const DATA = window.MOCHI_MANUAL;
+  const params = new URLSearchParams(location.search);
+  const isStatic = params.get("mode") === "static";
+  if (isStatic) document.body.classList.add("static-export");
+
+  const $ = id => document.getElementById(id);
+  const state = {
+    sceneId: params.get("scene") || DATA.scenes[0].id,
+    mode: isStatic ? "all" : "focus",
+    activeId: null,
+    tourTimer: null
+  };
+
+  if (!DATA.scenes.some(s => s.id === state.sceneId)) {
+    state.sceneId = DATA.scenes[0].id;
+  }
+
+  $("doc-title").textContent = `${DATA.product} 使用说明书 · ${DATA.version}`;
+  $("hw-tag").textContent = `${DATA.chassis.model}`;
+
+  function applyChassisLayout() {
+    const r = DATA.chassis.screenRect;
+    const sw = $("screen-wrap");
+    sw.style.left = r.x + "%";
+    sw.style.top = r.y + "%";
+    sw.style.width = r.w + "%";
+    sw.style.height = r.h + "%";
+    sw.style.borderRadius = r.radius + "%";
+    if (DATA.chassis.photo) {
+      $("chassis").classList.add("has-photo");
+      $("chassis-photo").src = DATA.chassis.photo;
+      $("chassis-photo").style.display = "block";
+    }
+    const hwBox = $("hw-buttons");
+    hwBox.innerHTML = "";
+    Object.entries(DATA.chassis.hardwareAnchors || {}).forEach(([key, cfg]) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "top-btn";
+      b.dataset.hw = key;
+      b.style.left = cfg.x + "%";
+      b.title = cfg.label || key;
+      b.setAttribute("aria-label", cfg.label || key);
+      hwBox.appendChild(b);
+    });
+  }
+  applyChassisLayout();
+
+  const tabsEl = $("scene-tabs");
+  DATA.scenes.forEach(sc => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = sc.tab;
+    b.dataset.scene = sc.id;
+    b.setAttribute("role", "tab");
+    b.onclick = () => { stopTour(); selectScene(sc.id); };
+    tabsEl.appendChild(b);
+  });
+
+  function currentScene() {
+    return DATA.scenes.find(s => s.id === state.sceneId) || DATA.scenes[0];
+  }
+
+  function stopTour() {
+    if (state.tourTimer) {
+      clearInterval(state.tourTimer);
+      state.tourTimer = null;
+    }
+    $("btn-tour").classList.remove("on");
+    $("btn-tour").textContent = "自动演示";
+    const db = $("demo-bar");
+    if (db) { db.classList.remove("on"); db.textContent = ""; }
+  }
+
+  function startTour(onePass, bannerText) {
+    stopTour();
+    state.mode = "focus";
+    syncModeButtons();
+    const sc = currentScene();
+    if (!sc.callouts.length) return;
+    let idx = onePass ? -1 : sc.callouts.findIndex(c => c.id === state.activeId);
+    let shown = 0;
+    const step = () => {
+      idx = (idx + 1) % sc.callouts.length;
+      setActive(sc.callouts[idx].id, true);
+      shown++;
+      if (onePass && shown >= sc.callouts.length) {
+        clearInterval(state.tourTimer);
+        state.tourTimer = null;
+        $("btn-tour").classList.remove("on");
+        $("btn-tour").textContent = "自动演示";
+        const db = $("demo-bar");
+        if (db) { db.classList.remove("on"); db.textContent = ""; }
+      }
+    };
+    step();
+    if (!onePass || sc.callouts.length > 1) {
+      state.tourTimer = setInterval(step, onePass ? 1850 : 2400);
+      $("btn-tour").classList.add("on");
+      $("btn-tour").textContent = "停止演示";
+      if (bannerText) {
+        const db = $("demo-bar");
+        if (db) { db.textContent = bannerText; db.classList.add("on"); }
+      }
+    }
+  }
+
+  function navigateToScene(targetId, fromLabel) {
+    if (!DATA.scenes.some(s => s.id === targetId)) return;
+    stopTour();
+    selectScene(targetId, { autoDemo: true, fromLabel });
+  }
+
+  function syncModeButtons() {
+    $("mode-focus").classList.toggle("active", state.mode === "focus");
+    $("mode-all").classList.toggle("active", state.mode === "all");
+  }
+
+  $("mode-focus").onclick = () => {
+    stopTour();
+    state.mode = "focus";
+    syncModeButtons();
+    const sc = currentScene();
+    if (!state.activeId && sc.callouts.length) state.activeId = sc.callouts[0].id;
+    updateVisualStates(true);
+  };
+
+  $("mode-all").onclick = () => {
+    stopTour();
+    state.mode = "all";
+    syncModeButtons();
+    updateVisualStates(false);
+  };
+
+  $("btn-tour").onclick = () => {
+    if (state.tourTimer) stopTour();
+    else startTour();
+  };
+
+  $("photo-in").onchange = e => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const url = URL.createObjectURL(f);
+    $("chassis").classList.add("has-photo");
+    $("chassis-photo").src = url;
+    $("chassis-photo").style.display = "block";
+    $("photo-reset").style.display = "inline-block";
+    requestAnimationFrame(drawLeaders);
+  };
+  $("photo-reset").onclick = () => {
+    $("chassis").classList.remove("has-photo");
+    $("chassis-photo").style.display = "none";
+    $("photo-reset").style.display = "none";
+    $("photo-in").value = "";
+    requestAnimationFrame(drawLeaders);
+  };
+
+  function selectScene(id, opts) {
+    const o = opts || {};
+    state.sceneId = id;
+    const sc = currentScene();
+    state.activeId = (isStatic || o.autoDemo) ? null : (sc.callouts[0] ? sc.callouts[0].id : null);
+
+    tabsEl.querySelectorAll("button").forEach(b => {
+      const on = b.dataset.scene === id;
+      b.classList.toggle("active", on);
+      b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+
+    $("scene-title").textContent = sc.title;
+    $("scene-summary").textContent = sc.summary;
+    const img = $("screen-img");
+    img.classList.remove("fade-in");
+    img.src = sc.screen;
+    if (!isStatic) { void img.offsetWidth; img.classList.add("fade-in"); }
+
+    const colL = $("col-left");
+    const colR = $("col-right");
+    const hs = $("hotspots");
+    colL.innerHTML = "";
+    colR.innerHTML = "";
+    hs.innerHTML = "";
+
+    // Bind top physical buttons to callouts in the current scene (if present)
+    document.querySelectorAll("#hw-buttons .top-btn").forEach(btn => {
+      const key = btn.dataset.hw;
+      const item = sc.callouts.find(c => c.hardware === key);
+      btn.title = item && item.gotoLabel ? `${item.label}（${item.gotoLabel}）` : (item ? item.label : key);
+      btn.onclick = item
+        ? () => {
+            if (item.goto && !isStatic) navigateToScene(item.goto, item.label);
+            else { stopTour(); setActive(item.id, true); }
+          }
+        : null;
+      btn.onmouseenter = item ? () => { if (!state.tourTimer && !isStatic) setActive(item.id, true); } : null;
+      btn.style.cursor = item ? "pointer" : "default";
+    });
+
+    sc.callouts.forEach((c, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "callout";
+      btn.dataset.id = c.id;
+      const jumpHtml = (!isStatic && c.goto)
+        ? `<div class="jump-pill">${c.gotoLabel || "点击进入页面"} →</div>`
+        : "";
+      btn.innerHTML = `
+        <div class="callout-top">
+          <span class="callout-title"><span class="num">${idx + 1}</span>${c.label}</span>
+          <span class="gesture">${c.gesture}</span>
+        </div>
+        <p class="callout-desc">${c.detail}</p>
+        ${jumpHtml}
+      `;
+      btn.onclick = () => {
+        if (c.goto && !isStatic) navigateToScene(c.goto, c.label);
+        else { stopTour(); setActive(c.id, true); }
+      };
+      btn.onmouseenter = () => { if (!state.tourTimer && !isStatic) setActive(c.id, true); };
+      (c.side === "left" ? colL : colR).appendChild(btn);
+
+      if (c.box) {
+        const spot = document.createElement("button");
+        spot.type = "button";
+        spot.className = "hotspot" + (c.goto ? " navigable" : "");
+        spot.dataset.id = c.id;
+        spot.title = c.gotoLabel ? `${c.label}（${c.gotoLabel}）` : c.label;
+        spot.setAttribute("aria-label", spot.title);
+        spot.style.left = c.box[0] + "%";
+        spot.style.top = c.box[1] + "%";
+        spot.style.width = c.box[2] + "%";
+        spot.style.height = c.box[3] + "%";
+        spot.onclick = () => {
+          if (c.goto && !isStatic) navigateToScene(c.goto, c.label);
+          else { stopTour(); setActive(c.id, true); }
+        };
+        spot.onmouseenter = () => { if (!state.tourTimer && !isStatic) setActive(c.id, true); };
+        hs.appendChild(spot);
+      }
+    });
+
+    requestAnimationFrame(() => {
+      drawLeaders();
+      if (o.autoDemo && !isStatic) {
+        const label = o.fromLabel ? `来自「${o.fromLabel}」· 自动演示本页` : `自动演示「${sc.tab}」`;
+        startTour(true, label);
+      } else {
+        updateVisualStates(!isStatic);
+      }
+    });
+  }
+
+  function setActive(id, animate) {
+    if (state.activeId === id && state.mode === "focus") return;
+    state.activeId = id;
+    updateVisualStates(animate);
+  }
+
+  function drawLeaders() {
+    const svg = $("leaders");
+    svg.innerHTML = "";
+    const sc = currentScene();
+    const diagRect = $("diagram").getBoundingClientRect();
+    const scrRect = $("screen-wrap").getBoundingClientRect();
+    const chRect = $("chassis").getBoundingClientRect();
+    if (diagRect.width < 10 || scrRect.width < 10) return;
+
+    svg.setAttribute("viewBox", `0 0 ${diagRect.width} ${diagRect.height}`);
+
+    const leftLane = chRect.left - diagRect.left - 18;
+    const rightLane = chRect.right - diagRect.left + 18;
+    let lIdx = 0, rIdx = 0;
+
+    sc.callouts.forEach(c => {
+      const card = document.querySelector(`.callout[data-id="${c.id}"]`);
+      if (!card) return;
+      const cr = card.getBoundingClientRect();
+      const isLeft = c.side === "left";
+      const tx = isLeft ? (cr.right - diagRect.left) : (cr.left - diagRect.left);
+      const ty = (cr.top - diagRect.top) + cr.height * 0.45;
+      const bendX = isLeft ? (leftLane - (lIdx++ * 6)) : (rightLane + (rIdx++ * 6));
+
+      let ax, ay, d;
+      if (c.hardware && DATA.chassis.hardwareAnchors[c.hardware]) {
+        const ha = DATA.chassis.hardwareAnchors[c.hardware];
+        ax = (chRect.left - diagRect.left) + chRect.width * (ha.x / 100);
+        ay = (chRect.top - diagRect.top) + chRect.height * (ha.y / 100);
+        if (ha.edge === "top") {
+          // Route upward out of the top physical button first, then cleanly across to its column
+          const topY = ay - (ha.rise || 18);
+          d = `M ${ax.toFixed(1)} ${ay.toFixed(1)} L ${ax.toFixed(1)} ${topY.toFixed(1)} L ${bendX.toFixed(1)} ${topY.toFixed(1)} L ${bendX.toFixed(1)} ${ty.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+        } else {
+          d = `M ${ax.toFixed(1)} ${ay.toFixed(1)} L ${bendX.toFixed(1)} ${ay.toFixed(1)} L ${bendX.toFixed(1)} ${ty.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+        }
+      } else {
+        ax = (scrRect.left - diagRect.left) + scrRect.width * (c.anchor[0] / 100);
+        ay = (scrRect.top - diagRect.top) + scrRect.height * (c.anchor[1] / 100);
+        d = `M ${ax.toFixed(1)} ${ay.toFixed(1)} L ${bendX.toFixed(1)} ${ay.toFixed(1)} L ${bendX.toFixed(1)} ${ty.toFixed(1)} L ${tx.toFixed(1)} ${ty.toFixed(1)}`;
+      }
+
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+      g.dataset.id = c.id;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", d);
+      path.setAttribute("class", "leader-path");
+
+      const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      ring.setAttribute("cx", ax.toFixed(1));
+      ring.setAttribute("cy", ay.toFixed(1));
+      ring.setAttribute("r", "5");
+      ring.setAttribute("class", "leader-ring");
+
+      const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      dot.setAttribute("cx", ax.toFixed(1));
+      dot.setAttribute("cy", ay.toFixed(1));
+      dot.setAttribute("r", "4.2");
+      dot.setAttribute("class", "leader-dot");
+
+      g.append(path, ring, dot);
+      svg.appendChild(g);
+
+      const len = Math.ceil(path.getTotalLength());
+      path.style.setProperty("--len", String(len));
+      path.dataset.len = String(len);
+    });
+  }
+
+  function updateVisualStates(animateActive) {
+    const sc = currentScene();
+    const showAll = state.mode === "all";
+    const active = state.activeId;
+
+    document.querySelectorAll(".callout").forEach(el => {
+      const on = el.dataset.id === active;
+      el.classList.toggle("active", !showAll && on);
+      el.classList.toggle("dim", !showAll && active && !on);
+    });
+
+    document.querySelectorAll(".hotspot").forEach(el => {
+      el.classList.toggle("active", !showAll && el.dataset.id === active);
+    });
+
+    document.querySelectorAll("#hw-buttons .top-btn").forEach(btn => {
+      const item = sc.callouts.find(c => c.hardware === btn.dataset.hw);
+      btn.classList.toggle("active", !showAll && !!(item && item.id === active));
+    });
+
+    document.querySelectorAll("#leaders g").forEach(g => {
+      const id = g.dataset.id;
+      const on = id === active;
+      const path = g.querySelector(".leader-path");
+      const dot = g.querySelector(".leader-dot");
+      const ring = g.querySelector(".leader-ring");
+      const len = path.dataset.len || "300";
+
+      path.classList.remove("active", "dim", "hidden-line", "animate-draw");
+      dot.classList.remove("active", "hidden-line");
+      ring.classList.remove("active");
+
+      if (showAll) {
+        path.style.strokeDasharray = "none";
+        path.style.strokeDashoffset = "0";
+        if (on && !isStatic) {
+          path.classList.add("active");
+          dot.classList.add("active");
+        }
+      } else if (on) {
+        path.classList.add("active");
+        dot.classList.add("active");
+        ring.classList.add("active");
+        if (animateActive) {
+          path.style.strokeDasharray = len;
+          path.style.strokeDashoffset = len;
+          void path.getBoundingClientRect();
+          path.classList.add("animate-draw");
+        } else {
+          path.style.strokeDasharray = "none";
+          path.style.strokeDashoffset = "0";
+        }
+      } else {
+        path.classList.add("hidden-line");
+        dot.classList.add("hidden-line");
+      }
+    });
+  }
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      drawLeaders();
+      updateVisualStates(false);
+    }, 60);
+  });
+
+  selectScene(state.sceneId);
+})();
+</script>
+</body>
+</html>

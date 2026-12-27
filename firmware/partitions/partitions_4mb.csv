@@ -1,0 +1,8 @@
+# ESP32-MochiBit 4 MiB Flash Partition Table (Dual 1.5 MiB OTA + 896 KiB LittleFS pets)
+# Suitable for PSRAM-less 4 MiB ESP32-S3 / ESP32-C3 / ESP32-C6 boards.
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x009000, 0x006000,
+otadata,  data, ota,      0x00F000, 0x002000,
+ota_0,    app,  ota_0,    0x020000, 0x180000,
+ota_1,    app,  ota_1,    0x1A0000, 0x180000,
+pets,     data, littlefs, 0x320000, 0x0E0000,
