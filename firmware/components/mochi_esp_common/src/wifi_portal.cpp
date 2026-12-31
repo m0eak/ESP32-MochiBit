@@ -1732,9 +1732,12 @@ $("btn-ota-chk").onclick=async()=>{
         const maxBytes=Math.min(otaInfo.ota_max_bytes,entry.size);
         const clRaw=resp.headers.get("Content-Length");
         const hasValidCl=clRaw!==null&&/^\d+$/.test(clRaw.trim());
-        if(clRaw!==null&&(!hasValidCl||Number(clRaw)>maxBytes||Number(clRaw)!==entry.size)){
+        // CDNs (e.g. GitHub Pages) may transparently gzip .bin responses, so wire Content-Length
+        // can be smaller than decoded entry.size while cross-origin Fetch hides Content-Encoding.
+        // Guard only invalid/oversized wire lengths here; decoded totalBytes is strictly checked below.
+        if(clRaw!==null&&(!hasValidCl||Number(clRaw)<=0||Number(clRaw)>otaInfo.ota_max_bytes)){
           controller.abort();
-          throw new Error("固件 Content-Length 非法或与清单不符");
+          throw new Error("固件 Content-Length 非法或超过槽位上限");
         }
         const chunks=[];let totalBytes=0;
         if(resp.body&&resp.body.getReader){
