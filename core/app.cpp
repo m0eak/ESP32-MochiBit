@@ -12,6 +12,7 @@ namespace {
 constexpr uint8_t kIconHeart[6]  = {0x6C, 0xFE, 0xFE, 0x7C, 0x38, 0x10};
 constexpr uint8_t kIconFood[7]   = {0x10, 0x38, 0x7C, 0xFE, 0xFE, 0x7C, 0x00}; // Onigiri
 constexpr uint8_t kIconClean[7]  = {0x18, 0x24, 0x42, 0x7E, 0xFF, 0x7E, 0x3C}; // Droplet/Bath
+constexpr uint8_t kIconSyringe[7]= {0x02, 0x05, 0x1A, 0x34, 0x68, 0x40, 0x80}; // Syringe/Medicine (sick)
 constexpr uint8_t kIconGame[7]   = {0x00, 0x7E, 0xFF, 0xD7, 0xFF, 0xC3, 0x00}; // Gamepad
 constexpr uint8_t kIconSleep[7]  = {0x1C, 0x38, 0x70, 0x70, 0x78, 0x3E, 0x1C}; // Moon
 constexpr uint8_t kIconTheme[7]  = {0x38, 0x44, 0x92, 0xAA, 0x92, 0x44, 0x38}; // Palette/Sun
@@ -3651,7 +3652,7 @@ void TamagotchiApp::draw_hud_bottom() {
     };
     const SlotIcon icons[5] = {
         {kIconFood,  render::pal::ACCENT_GOLD},
-        {kIconClean, pet_.sick ? render::pal::ACCENT_RED : render::pal::ACCENT_CYAN},
+        {pet_.sick ? kIconSyringe : kIconClean, pet_.sick ? render::pal::ACCENT_RED : render::pal::ACCENT_CYAN},
         {kIconGame,  render::pal::ACCENT_MINT},
         {kIconSleep, pet_.sleeping ? render::pal::ACCENT_GOLD : render::pal::ACCENT_PINK},
         {kIconTheme, render::pal::UI_FG},
