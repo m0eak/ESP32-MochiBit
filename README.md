@@ -48,29 +48,41 @@
 
 直接访问 **[在线 1:1 浏览器模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)**（或离线打开仓内单文件 [`platform/sim_web/index.html`](platform/sim_web/index.html)），即可完整体验 1:1 点阵渲染、Web Audio 8-bit 音效、摇晃孵蛋、投喂、小游戏、毕业送别留蛋，以及直接拖入 `.tspr` / `.mfd` / `.mgm` / PNG 图片本地试玩。支持键盘快捷键：`Space` 摇晃 · `T` 切换主题 · `S` 状态页 · `P` 息屏 · `W` 计步 · `=` 快进 1 小时 · `←/→/Enter/Esc` 操作小游戏。
 
-### 2 · 网页 1 分钟刷机（无需安装开发环境）
+### 2 · 网页 1 分钟刷机（无需安装任何开发环境）
 
-先从 **[GitHub Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** 下载固件包（当前预编译发布与在线 OTA 仅提供已真机实测的 **Waveshare 2.16" AMOLED** 版本；`esp32s3_st7789_240_3btn` 参考样板请从源码自行编译），并记住两句话：**第一次刷入选 `full.bin`（地址 `0x0`）；以后日常升级走手机 Web OTA（默认已内置官方源 `https://m0eak.github.io/ESP32-MochiBit/ota/latest.json`），或 USB 选 `app.bin`（地址 `0x20000`，绝不勾选 `Erase all`）。**
+先记住两句话就够了：**第一次给板子装本固件 → 选 `*_full.bin`，Flash Address 填 `0x0`；以后日常升级 → 直接在手表门户走线上 Web OTA（免线免地址，已内置官方源 `https://m0eak.github.io/ESP32-MochiBit/ota/latest.json`），或 USB 选 `*_app.bin`，Flash Address 填 `0x20000` 且绝不勾选 `Erase all`。**
 
-| 场景 | 选用的固件包 | Flash Address | `Erase all` | 存档 & Wi-Fi (`nvs`) | 已装插件 (`pets`) |
+> 当前 **[GitHub Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** 预编译固件与在线 OTA 仅发布已全链路真机实测的 **Waveshare 2.16" AMOLED** 版本（`waveshare_s3_amoled_216_v*_*.bin`）；`esp32s3_st7789_240_3btn` 参考样板请从源码自行编译。
+
+| 你的情况 | 要下载/选用的文件 | Flash Address | `Erase all` | 宠物存档 & Wi-Fi (`nvs`) | 已装插件 (`pets`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
-| **首次刷机**（从其他固件转入） | `*_full.bin`（合并全量包） | **`0x0`** | 建议勾选 | 会清空 | 勾选则清空，不勾保留 |
-| **日常无损升级（推荐）** | 手表门户 Web OTA / 或 `*_app.bin` | 免地址 / **`0x20000`** | **绝对不勾** | **100% 保留** | **100% 保留** |
+| **首次刷机**（从小智 / 原厂等其他固件转入，或分区表变动） | `waveshare_s3_amoled_216_v*_full.bin`（`0x0` 合并全量包） | **`0x0`** | 建议勾选 | **会清空**（全量包在 `0x9000~0x19000` 填充了 `0xFF`，不勾也会清 `nvs`） | 勾选则清空，不勾保留 |
+| **日常无损升级（推荐）**（板子已是本固件） | 手表门户线上 Web OTA / 或 `waveshare_s3_amoled_216_v*_app.bin` | 免地址 / USB 填 **`0x20000`** | **绝对不要勾选** | **100% 完整保留** | **100% 完整保留** |
 
-<details>
-<summary><strong>展开：WebSerial 网页刷机完整步骤与 Windows 排障 / 救砖指南</strong></summary>
+只需一根 **支持数据传输的 USB-C 数据线** 和 **Chrome / Edge 浏览器**，按下面 5 步即可完成刷机：
 
-1. 用**支持数据传输的 USB-C 线**连接开发板与电脑，用 Chrome / Edge 打开乐鑫官方网页烧录器 `https://espressif.github.io/esptool-js/`。
-2. **Baudrate** 选 **`115200`** → 点 **`Connect`** 选中 `USB 串行设备 (COMx)` → 等终端打印 `Stub running...` 与 `Flash ID`。
-3. 修改 **Flash Address**（默认 `0x1000` 是错的）：首次刷 `*_full.bin` 填 **`0x0`**；保留存档刷 `*_app.bin` 填 **`0x20000`**。
-4. 保持 `Flash Mode / Frequency / Size` 为 **`keep / keep / keep`**，点击 **`Program`** 等待 `Hash of data verified`。
-5. 点 **`Disconnect`**，拔插 USB-C 线重启开机（在 Console 选 `115200` 点 Start 看到 `Waveshare 2.16 AMOLED ready (AXP=1 RTC=1 IMU=1 SPK=1 LFS=1)` 即外设全部自检通过）。
+1. **下载对应固件包**：打开 **[GitHub Releases 最新版本](https://github.com/m0eak/ESP32-MochiBit/releases/latest)**：
+   - **首次刷机**下载全量合并包：`waveshare_s3_amoled_216_vX.Y.Z_full.bin`；
+   - **保留存档 USB 升级**下载纯程序包：`waveshare_s3_amoled_216_vX.Y.Z_app.bin`。
+2. **连接开发板到电脑**：用带数据传输功能的 USB-C 线连接板子与电脑（正常开机状态下 ESP32-S3 原生 USB 会自动暴露 `USB 串行设备 (COMx)`，工具会自动软复位进下载模式，无需手动按按键）。
+3. **打开乐鑫官方网页烧录器**：用 Chrome 或 Edge 访问 **[https://espressif.github.io/esptool-js/](https://espressif.github.io/esptool-js/)**（WebSerial 要求 HTTPS）。
+4. **选好参数并写入**：
+   - **Baudrate** 选择 **`115200`**（ESP32-S3 原生 USB 实际走全速传输，选 `115200` 握手最稳不卡 Stub）；
+   - 点击 **`Connect`** → 在浏览器弹窗中选中 **`USB 串行设备 (COMx)`** → 等下方黑框终端打印 `Stub running...` 和 `Flash ID: 184020`；
+   - **务必改对 Flash Address**（网页默认值 `0x1000` 是错的）：
+     - 刷 `*_full.bin` 首次安装 → 改为 **`0x0`**；
+     - 刷 `*_app.bin` 保留存档升级 → 改为 **`0x20000`**；
+   - 点击 **选择文件** 选中刚才下载的 `.bin`；
+   - 保持 `Flash Mode / Frequency / Size` 为 **`keep / keep / keep`**；
+   - **`Erase all` 开关**：仅首次从其他固件转入时建议勾选；**保留存档升级务必保持未勾选**；
+   - 点击 **`Program`** 等待进度条到 100% 且终端出现 `Hash of data verified`。
+5. **断电重启开机**：点击 **`Disconnect`**，**拔掉 USB-C 线再重新插上**，屏幕随即点亮（首次刷机进入时间/时区引导页；`0x20000` 升级直接回到宠物房间，存档与已装插件都在）。
 
-> **说明**：通过 Web OTA 切到 `ota_1` 后若改用 USB 线刷回 `ota_0` 且想保留存档，需同时向 `otadata` 地址（16 MiB 为 `0x19000`，4 MiB 为 `0xF000`）写入 8 KiB `ota_data_initial.bin`（或执行 `idf.py erase-otadata`），不要勾选 `Erase all`。
->
-> **救砖兜底**：完全断电（含拔电池）→ **按住顶部左键 `GPIO0 / BOOT` 不放** → 插上 USB 线 → 松开即强制进入芯片 ROM 下载模式重刷，硬件无法刷砖。
-
-</details>
+> **开机自检、OTA 后切回 USB 与常见排障**
+> - **查看开机自检日志**：正常开机后在 `esptool-js` 页面下方 **Console** 选 `115200` 点 **Start**，看到 `Waveshare 2.16 AMOLED ready (AXP=1 RTC=1 IMU=1 SPK=1 LFS=1)` 即代表全部外设自检通过。
+> - **走过 Web OTA 后改用 USB 刷 `0x20000`**：若手表已通过 Web OTA 切到 `ota_1`，之后想改用 USB 刷回 `ota_0` 且保留存档，请在 `esptool-js` 里再点一次 `Add file`，同时向 **`0x19000`**（4 MiB 板为 `0xF000`）写入 Release 里附带的 8 KiB `waveshare_s3_amoled_216_ota_data_initial.bin`（不要勾选 `Erase all`）。
+> - **Windows 扫不到 `COMx` 串口**：优先换一根确认带数据功能的 **USB-A 转 Type-C** 线；若接了锂电池，先长按中键 `PWR` 6~8 秒彻底关机，再按住顶部左键 `GPIO0 / BOOT` 插电；也可在 PowerShell 运行 `Get-PnpDevice | Where-Object { $_.InstanceId -match '303A' } | Format-Table Status, Class, FriendlyName` 检查串口是否被 `usbipd` 占用或需在设备管理器重装其父节点 `USB Composite Device`。
+> - **救砖兜底（硬件无法刷砖）**：完全断电（含拔电池）→ **按住顶部左键 `GPIO0 / BOOT` 不放** → 插上 USB 线 → 松开即强制进入芯片 ROM 下载模式，按上述步骤重刷即可。
 
 ### 3 · 手机连手表热点：传宠、逛商店、备份与 OTA
 
