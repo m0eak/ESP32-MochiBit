@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       bump:
-        description: 'Version bump mode (patch=+0.0.1, minor=+0.1.0, major=+1.0.0, custom=use custom_version)'
+        description: 'Version bump mode (patch/minor/major/custom, or pages-only to refresh site/manual/sim without firmware build)'
         required: true
         default: 'patch'
         type: choice
@@ -18,6 +18,7 @@ on:
           - minor
           - major
           - custom
+          - pages-only
       custom_version:
         description: 'Exact SemVer without leading v (only used when bump=custom, e.g. 1.5.0-rc.1)'
         required: false
@@ -48,6 +49,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       should_release: ${{ steps.prep.outputs.should_release }}
+      should_sync_pages: ${{ steps.prep.outputs.should_sync_pages }}
       version: ${{ steps.prep.outputs.version }}
       tag: ${{ steps.prep.outputs.tag }}
       release_sha: ${{ steps.prep.outputs.release_sha }}
@@ -87,13 +89,14 @@ jobs:
           }
 
           emit_outputs() {
-            local should="$1" ver="$2" tag="$3" sha="$4" note="$5"
+            local should="$1" ver="$2" tag="$3" sha="$4" note="$5" sync_pages="${6:-false}"
             local delim="EOF_RELEASE_NOTES_${RANDOM}_$$"
             while [[ "$note" == *"$delim"* ]]; do
               delim="${delim}_${RANDOM}"
             done
             {
               echo "should_release=${should}"
+              echo "should_sync_pages=${sync_pages}"
               echo "version=${ver}"
               echo "tag=${tag}"
               echo "release_sha=${sha}"
@@ -124,15 +127,21 @@ jobs:
 
             VER="$(python3 tools/release_version.py read)"
             TAG="v${VER}"
+            SYNC_PAGES="false"
+            if [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${BEFORE_SHA}^{commit}" 2>/dev/null; then
+              if git diff --name-only "$BEFORE_SHA" "$HEAD_SHA" -- platform/site docs/manual platform/sim_web/index.html | grep -q .; then
+                SYNC_PAGES="true"
+              fi
+            fi
 
             if [ "$CMAKE_CHANGED" != "true" ]; then
-              echo "firmware/CMakeLists.txt unchanged on main; skipping OTA release."
-              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" ""
+              echo "firmware/CMakeLists.txt unchanged on main; skipping OTA release (sync_pages=${SYNC_PAGES})."
+              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" "" "$SYNC_PAGES"
               exit 0
             fi
             if git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
-              echo "Tag ${TAG} already exists; skipping duplicate release."
-              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" ""
+              echo "Tag ${TAG} already exists; skipping duplicate release (sync_pages=${SYNC_PAGES})."
+              emit_outputs "false" "$VER" "$TAG" "$HEAD_SHA" "" "$SYNC_PAGES"
               exit 0
             fi
 
@@ -140,7 +149,7 @@ jobs:
             NOTES="$(resolve_notes "$VER" "$HEAD_SHA" "")"
             git tag -a "$TAG" -m "ESP32-MochiBit ${TAG}" "$HEAD_SHA"
             git push origin "refs/tags/${TAG}"
-            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES" "false"
 
           elif [ "$EVENT_NAME" = "push" ] && [[ "$REF" == refs/tags/v* ]]; then
             VER="${REF_NAME#v}"
@@ -148,12 +157,17 @@ jobs:
             python3 tools/release_version.py check --expected "$VER"
             check_downgrade "$VER"
             NOTES="$(resolve_notes "$VER" "$HEAD_SHA" "")"
-            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES" "false"
 
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             if [ "$REF" != "refs/heads/main" ]; then
               echo "Refusing manual OTA release from non-main ref '${REF}'. Switch to main first." >&2
               exit 1
+            fi
+            if [ "$INPUT_BUMP" = "pages-only" ]; then
+              echo "Manual pages-only sync requested; skipping firmware build."
+              emit_outputs "false" "" "" "$HEAD_SHA" "" "true"
+              exit 0
             fi
             CUR_VER="$(python3 tools/release_version.py read)"
             VER="$(python3 tools/release_version.py bump "$INPUT_BUMP" --custom "$INPUT_CUSTOM")"
@@ -296,6 +310,7 @@ jobs:
           cp staged-boards/*_full.bin staged-boards/*_ota_data_initial.bin dist/
           cp -r docs/manual/. dist/manual/
           cp platform/sim_web/index.html dist/sim/index.html
+          cp -r platform/site/index.html platform/site/site.css platform/site/site.js platform/site/assets dist/
 
       - name: Create or update GitHub Release with all board attachments
         env:
@@ -353,7 +368,77 @@ jobs:
             gh release download "$tag" --repo "$REPO_FULL" --pattern '*_app.bin' --dir dist/ota --skip-existing
           done <<< "$TAGS"
 
-      - name: Upload Pages artifact (OTA + interactive manual + simulator)
+      - name: Upload Pages artifact (site + OTA + interactive manual + simulator)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  publish-static-pages:
+    needs: prepare-release
+    if: needs.prepare-release.outputs.should_release != 'true' && needs.prepare-release.outputs.should_sync_pages == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout target commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare-release.outputs.release_sha }}
+
+      - name: Preserve live /ota/ manifest & recent *_app.bin assets (fail-closed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO_OWNER: ${{ github.repository_owner }}
+          REPO_FULL: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          REPO_NAME="${REPO_FULL#*/}"
+          LIVE_MANIFEST_URL="https://${REPO_OWNER}.github.io/${REPO_NAME}/ota/latest.json"
+
+          mkdir -p dist/ota dist/manual dist/sim
+          curl -fsSL --retry 3 --retry-delay 2 "$LIVE_MANIFEST_URL" -o dist/ota/latest.json
+
+          TAGS=$(gh release list --repo "$REPO_FULL" --limit 4 --json tagName -q '.[].tagName')
+          while IFS= read -r tag; do
+            [ -n "$tag" ] || continue
+            APP_COUNT=$(gh release view "$tag" --repo "$REPO_FULL" --json assets \
+              --jq '[.assets[].name | select(endswith("_app.bin"))] | length')
+            if [ "$APP_COUNT" -eq 0 ]; then
+              echo "Skipping release $tag (no *_app.bin OTA assets)"
+              continue
+            fi
+            gh release download "$tag" --repo "$REPO_FULL" --pattern '*_app.bin' --dir dist/ota --skip-existing
+          done <<< "$TAGS"
+
+          python3 - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+
+          manifest = json.loads(Path("dist/ota/latest.json").read_text(encoding="utf-8"))
+          assert manifest.get("schema_version") == 1, f"bad schema_version: {manifest}"
+          boards = manifest.get("boards")
+          assert isinstance(boards, dict) and boards, "empty boards in live latest.json"
+          for slug, entry in boards.items():
+              name = entry["url"].rstrip("/").rsplit("/", 1)[-1]
+              bin_path = Path("dist/ota") / name
+              assert bin_path.is_file(), f"missing OTA asset {bin_path} for board {slug}"
+              data = bin_path.read_bytes()
+              assert len(data) == entry["size"], f"size mismatch for {name}: {len(data)} != {entry['size']}"
+              sha = hashlib.sha256(data).hexdigest()
+              assert sha == entry["sha256"], f"sha256 mismatch for {name}: {sha} != {entry['sha256']}"
+              print(f"PRESERVED OTA OK: {slug} v{entry['version']} ({name}, {len(data)} B)")
+          PY
+
+          cp -r platform/site/index.html platform/site/site.css platform/site/site.js platform/site/assets dist/
+          cp -r docs/manual/. dist/manual/
+          cp platform/sim_web/index.html dist/sim/index.html
+
+      - name: Upload static Pages artifact (site + manual + sim + preserved OTA)
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist

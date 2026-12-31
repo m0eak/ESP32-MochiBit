@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>ESP32-MochiBit · 随身发光的开源像素宠物</title>
+<meta name="description" content="一块 480×480 AMOLED 小方屏，装下可无限扩展的开源像素电子宠物。浏览器里即可 1:1 在线试玩。">
+<!-- TODO(site): og:image 用 assets/og.png（1200×630），待补 -->
+<meta property="og:title" content="ESP32-MochiBit">
+<meta property="og:description" content="随身发光的开源像素宠物 · 在线 1:1 模拟器">
+<link rel="icon" href="assets/mochi_idle_x8.png">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+
+<a class="skip" href="#play">跳到在线试玩</a>
+
+<!-- ============ 顶栏 ============ -->
+<header class="nav" id="nav">
+  <div class="nav-inner">
+    <a class="wordmark" href="#top" aria-label="MochiBit 首页">
+      <img src="assets/mochi_idle_x8.png" alt="" width="32" height="32">
+      <span class="dm" data-dm="MOCHIBIT" data-pitch="2.5">MOCHIBIT</span>
+    </a>
+    <button class="nav-toggle" aria-expanded="false" aria-controls="navLinks">菜单</button>
+    <nav class="nav-links" id="navLinks">
+      <a href="#features">玩法</a>
+      <a href="#pets">宠物</a>
+      <a href="#plugins">扩展</a>
+      <a href="#hardware">硬件</a>
+      <a href="manual/" data-manual-link>说明书</a>
+      <a href="https://github.com/m0eak/ESP32-MochiBit" rel="noopener">GitHub</a>
+      <a class="btn btn-sm btn-primary" href="#play">试玩</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ============ Hero ============ -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="chip"><span class="chip-dot"></span>固件 <span data-version>v1.4.9</span> · 开源 GPLv3</p>
+      <h1>一块小方屏，<br>养一只<em>会发光</em>的<br>像素宠物。</h1>
+      <p class="hero-sub">纯黑 AMOLED 上的 80×80 点阵小家伙：摇一摇孵蛋、饿了会叫、夜里自己睡觉。宠物、食物和小游戏都能热插拔，不用重刷固件。</p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="#play"><span class="dm" data-dm=">" data-pitch="2"></span>现在就玩</a>
+        <a class="btn" href="https://github.com/m0eak/ESP32-MochiBit/releases/latest" rel="noopener">下载固件</a>
+      </div>
+      <p class="hero-note">不用买硬件，浏览器里就能完整体验。</p>
+    </div>
+
+    <!-- 设备主视觉：真实模拟器渲染画面轮播 -->
+    <div class="hero-device" aria-hidden="true">
+      <div class="device">
+        <div class="device-screen">
+          <img class="screen-shot on" src="assets/sim_480_amoled_glow.png" alt="" width="480" height="480">
+          <img class="screen-shot" src="assets/sim_480_egg.png" alt="" width="480" height="480" loading="lazy">
+          <img class="screen-shot" src="assets/sim_480_stats.png" alt="" width="480" height="480" loading="lazy">
+          <img class="screen-shot" src="assets/sim_480_retro_lcd_eat.png" alt="" width="480" height="480" loading="lazy">
+        </div>
+        <span class="device-label">WAVESHARE 2.16″ AMOLED</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 在线 1:1 模拟器（核心转化区） ============ -->
+  <section class="section" id="play">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="01 / PLAY" data-pitch="2">01 / PLAY</span>
+      <h2>在线试玩</h2>
+      <p>纯净真机外观 1:1 模拟器。直接点屏幕触控，按顶部三颗物理键切状态页 / 锁屏 / 主题。</p>
+    </header>
+
+    <div class="sim-frame" id="simFrame">
+      <!-- 门面：点击后原地无缝点亮加载 ?embed=1 纯真机模拟器，避免首屏加载 270 KB 脚本 -->
+      <div class="sim-facade" id="simFacade">
+        <div class="mochi-cube" id="simCube" role="button" tabindex="0" aria-label="点击开机进入在线试玩" title="点击开机">
+          <span class="mochi-top-btn" style="left:27%" aria-hidden="true"></span>
+          <span class="mochi-top-btn" style="left:50%" aria-hidden="true"></span>
+          <span class="mochi-top-btn" style="left:73%" aria-hidden="true"></span>
+          <span class="mochi-side-slot" aria-hidden="true"></span>
+          <div class="mochi-bezel">
+            <img src="assets/sim_480_amoled_glow.png" alt="模拟器预览：Waveshare 2.16 英寸 AMOLED 真机外观下的宠物房间" width="480" height="480">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm sim-power-btn" id="simStart" type="button">
+          <span class="dm" data-dm=">" data-pitch="2"></span>按下开机
+        </button>
+      </div>
+    </div>
+
+    <div class="sim-meta">
+      <span>点屏幕=触控 · 顶部三键=状态/锁屏/主题 · 摇晃/空格=孵蛋</span>
+      <a href="sim/" data-sim-link target="_blank" rel="noopener">打开完整调试版 ↗</a>
+    </div>
+  </section>
+
+  <!-- ============ 玩法亮点 ============ -->
+  <section class="section" id="features">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="02 / LIFE" data-pitch="2">02 / LIFE</span>
+      <h2>它会做什么</h2>
+      <p>不是挂件，是一只真的需要你照顾的小家伙。</p>
+    </header>
+    <ul class="cards">
+      <li class="card"><span class="icon dm" data-dm-icon="egg" data-pitch="4" data-off="0.12"></span><h3>摇晃孵蛋</h3><p>拿起来晃一晃，蛋壳裂开，新伙伴诞生。</p></li>
+      <li class="card"><span class="icon dm" data-dm-icon="moon" data-pitch="4" data-off="0.12"></span><h3>昼夜作息</h3><p>22:00~07:00 自动入睡勿扰，不会半夜吵你。</p></li>
+      <li class="card"><span class="icon dm" data-dm-icon="note" data-pitch="4" data-off="0.12"></span><h3>原创 8-bit 音效</h3><p>吃饭、开心、抗议，每种情绪都有自己的声音。</p></li>
+      <li class="card"><span class="icon dm" data-dm-icon="stick" data-pitch="4" data-off="0.12"></span><h3>沙箱小游戏</h3><p>MochiVM v1 里跑的小游戏，社区可以自己写。</p></li>
+      <li class="card"><span class="icon dm" data-dm-icon="up" data-pitch="4" data-off="0.12"></span><h3>空中升级</h3><p>双槽零服务器 Web OTA，手机点一下就是新版本。</p></li>
+      <li class="card"><span class="icon dm" data-dm-icon="disk" data-pitch="4" data-off="0.12"></span><h3>存档备份</h3><p>导出 <code>.msav</code>，换板子宠物也跟着走。</p></li>
+    </ul>
+  </section>
+
+  <!-- ============ 宠物图鉴 ============ -->
+  <section class="section" id="pets">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="03 / PETS" data-pitch="2">03 / PETS</span>
+      <h2>宠物图鉴</h2>
+      <p>内置 MOCHI，社区已有示范仓。每只都是一个 <code>.tspr</code> 文件。</p>
+    </header>
+    <div class="pets">
+      <figure class="pet"><div class="pet-tile"><img src="assets/mochi_happy_x8.png" alt="Mochi" width="256" height="256"></div><figcaption><span class="dm" data-dm="MOCHI" data-pitch="2">MOCHI</span><small>内置</small></figcaption></figure>
+      <figure class="pet"><a class="pet-tile" href="https://github.com/m0eak/ESP32-MochiBit-Pet-Shiba" rel="noopener"><img src="assets/shiba_preview.png" alt="Shiba 柴犬" width="256" height="256"></a><figcaption><span class="dm" data-dm="SHIBA" data-pitch="2">SHIBA</span><small>12 帧</small></figcaption></figure>
+      <figure class="pet"><a class="pet-tile" href="https://github.com/m0eak/ESP32-MochiBit-Pet-Bunny" rel="noopener"><img src="assets/bunny_preview.png" alt="Bunny 草莓兔" width="256" height="256"></a><figcaption><span class="dm" data-dm="BUNNY" data-pitch="2">BUNNY</span><small>12 帧</small></figcaption></figure>
+      <figure class="pet pet-empty"><a class="pet-tile" href="https://github.com/m0eak/ESP32-MochiBit/blob/main/docs/create-pet-spec.md" rel="noopener"><span class="dm" data-dm="?" data-pitch="8" data-off="0.1">?</span></a><figcaption><span class="dm" data-dm="YOURS" data-pitch="2">YOURS</span><small>做一只</small></figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ============ 插件生态 ============ -->
+  <section class="section" id="plugins">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="04 / MODS" data-pitch="2">04 / MODS</span>
+      <h2>全部热插拔</h2>
+      <p>连上手机热点或家里 Wi-Fi，逛社区商店一键安装，不用重刷固件。</p>
+    </header>
+    <div class="plugins">
+      <a class="plugin" href="https://github.com/m0eak/ESP32-MochiBit/blob/main/docs/create-pet-spec.md" rel="noopener"><span class="tag dm" data-dm=".TSPR" data-pitch="2.5">.TSPR</span><h3>宠物</h3><p>4 帧轻量 / 12 帧三阶进化像素包。</p><span class="more">做一只宠物 →</span></a>
+      <a class="plugin" href="https://github.com/m0eak/ESP32-MochiBit/blob/main/docs/create-food-spec.md" rel="noopener"><span class="tag dm" data-dm=".MFD" data-pitch="2.5">.MFD</span><h3>食物</h3><p>图标、营养值与喂食反应（≤ 824 B）。</p><span class="more">做一份食物 →</span></a>
+      <a class="plugin" href="https://github.com/m0eak/ESP32-MochiBit/blob/main/docs/create-game-spec.md" rel="noopener"><span class="tag dm" data-dm=".MGM" data-pitch="2.5">.MGM</span><h3>小游戏</h3><p>MochiVM v1 沙箱字节码（≤ 8 KiB）。</p><span class="more">写一个游戏 →</span></a>
+    </div>
+    <ul class="demo-repos" aria-label="已发布的社区示范仓库">
+      <li><a href="https://github.com/m0eak/ESP32-MochiBit-Pet-Shiba" rel="noopener"><code>ESP32-MochiBit-Pet-Shiba</code><span>.tspr · 柴犬</span></a></li>
+      <li><a href="https://github.com/m0eak/ESP32-MochiBit-Pet-Bunny" rel="noopener"><code>ESP32-MochiBit-Pet-Bunny</code><span>.tspr · 草莓兔</span></a></li>
+      <li><a href="https://github.com/m0eak/ESP32-MochiBit-Food-Ramen" rel="noopener"><code>ESP32-MochiBit-Food-Ramen</code><span>.mfd · 拉面</span></a></li>
+      <li><a href="https://github.com/m0eak/ESP32-MochiBit-Game-Catch" rel="noopener"><code>ESP32-MochiBit-Game-Catch</code><span>.mgm · 接果子</span></a></li>
+    </ul>
+  </section>
+
+  <!-- ============ 硬件 ============ -->
+  <section class="section" id="hardware">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="05 / BOARDS" data-pitch="2">05 / BOARDS</span>
+      <h2>跑在哪些板子上</h2>
+      <p>同一份 C++17 内核。目前预编译 Release 与线上 OTA 仅发布已全链路真机实测的 Waveshare 2.16″ AMOLED。</p>
+    </header>
+    <div class="boards">
+      <article class="board">
+        <div class="board-head"><h3>Waveshare ESP32-S3 AMOLED 2.16″</h3><span class="badge badge-ok">真机实测</span></div>
+        <dl class="specs">
+          <div><dt>屏幕</dt><dd>480×480 QSPI AMOLED · 电容触摸</dd></div>
+          <div><dt>按键</dt><dd>顶部左键 <code>GPIO0/BOOT</code>（状态/返回）· 中键 <code>PWR</code>（锁屏/唤醒）· 右键 <code>GPIO18/USER</code>（切主题）</dd></div>
+          <div><dt>音频</dt><dd>ES8311（16 kHz I²S）</dd></div>
+          <div><dt>存储</dt><dd>16 MB Flash · 8 MB PSRAM</dd></div>
+        </dl>
+      </article>
+      <article class="board">
+        <div class="board-head"><h3>ESP32-S3 + ST7789 · 3 键</h3><span class="badge badge-wip">参考样板 · 仅编译验证</span></div>
+        <dl class="specs">
+          <div><dt>屏幕</dt><dd>240×240 SPI LCD（无触控）</dd></div>
+          <div><dt>按键</dt><dd><code>GPIO4</code> 左 / <code>GPIO5</code> 确认（长按返回）/ <code>GPIO6</code> 右</dd></div>
+          <div><dt>存储</dt><dd>4 MB Flash · 无 PSRAM</dd></div>
+          <div><dt>发布</dt><dd>源码保留，需自行编译（暂不发预编译包）</dd></div>
+        </dl>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ 快速上手 ============ -->
+  <section class="section" id="start">
+    <header class="section-head">
+      <span class="eyebrow dm" data-dm="06 / START" data-pitch="2">06 / START</span>
+      <h2>三步带回家</h2>
+    </header>
+    <ol class="steps">
+      <li><span class="step-n dm" data-dm="1" data-pitch="5" data-off="0.12">1</span><h3>准备一块板子</h3><p>推荐 Waveshare ESP32-S3-Touch-AMOLED-2.16（白色方盒 · 顶部三键）。</p></li>
+      <li><span class="step-n dm" data-dm="2" data-pitch="5" data-off="0.12">2</span><h3>刷入固件</h3><p>从 <a class="text-link" href="https://github.com/m0eak/ESP32-MochiBit/releases/latest" rel="noopener">GitHub Releases</a> 下载 <code>*_full.bin</code>，用 <a class="text-link" href="https://espressif.github.io/esptool-js/" rel="noopener">esptool-js</a> 按地址 <code>0x0</code> 烧录。</p></li>
+      <li><span class="step-n dm" data-dm="3" data-pitch="5" data-off="0.12">3</span><h3>孵蛋</h3><p>摇一摇破壳，连上手机热点就能装更多宠物、食物与小游戏。</p></li>
+    </ol>
+    <div class="cta-row">
+      <a class="btn btn-primary" href="manual/" data-manual-link>看交互说明书</a>
+      <a class="btn" href="https://github.com/m0eak/ESP32-MochiBit#快速上手" rel="noopener">刷机与开发文档</a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-brand"><img src="assets/mochi_sleep_x8.png" alt="" width="40" height="40"><span class="dm" data-dm="ZZZ..." data-pitch="2">ZZZ...</span></div>
+    <nav class="footer-links">
+      <a href="https://github.com/m0eak/ESP32-MochiBit">GitHub</a>
+      <a href="https://github.com/m0eak/ESP32-MochiBit/releases">Releases</a>
+      <a href="https://github.com/m0eak/ESP32-MochiBit/blob/main/CHANGELOG.md">更新日志</a>
+      <a href="manual/" data-manual-link>说明书</a>
+      <a href="sim/" data-sim-link>完整模拟器</a>
+    </nav>
+    <p class="footer-legal">ESP32-MochiBit · GPLv3 · 个人 DIY 开源项目</p>
+  </div>
+</footer>
+
+<script src="site.js" defer></script>
+</body>
+</html>

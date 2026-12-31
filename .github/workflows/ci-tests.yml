@@ -33,9 +33,10 @@ jobs:
       - name: Run Python tooling & version tests
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
 
-      - name: Syntax-check Portal, Simulator & Manual JS
+      - name: Syntax-check Site, Portal, Simulator & Manual JS
         run: |
           node --check docs/manual/manual-data.js
+          node --check platform/site/site.js
           python3 -c '
           import re, subprocess, tempfile
           for path in [

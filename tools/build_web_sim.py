@@ -857,7 +857,196 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
     margin-top: 8px;
   }
   .slider-row input[type="range"] { flex: 1; accent-color: var(--mint); }
+
+  /* Pure hardware embed mode (?embed=1) — Waveshare 2.16" white cube + top 3 keys */
+  .embed-shake-btn { display: none; }
+  html.embed, html.embed body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    height: 100%;
+    width: 100%;
+    background: transparent;
+    overflow: hidden;
+  }
+  html.embed.embed-standalone, html.embed.embed-standalone body {
+    background: #0a0d12;
+  }
+  html.embed .topbar,
+  html.embed .inspector,
+  html.embed .slot-legend,
+  html.embed .status-strip,
+  html.embed .silkscreen {
+    display: none !important;
+  }
+  html.embed .layout {
+    max-width: none;
+    width: 100%;
+    height: 100vh;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  html.embed .device-stage {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 28px 16px 18px;
+  }
+  html.embed .device-wrap {
+    position: relative;
+    display: block;
+    width: min(82vw, 72vh, 390px);
+    aspect-ratio: 1 / 1;
+    flex: 0 0 auto;
+  }
+  html.embed .chassis {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    padding: 8.5%;
+    gap: 0;
+    border-radius: 12.2%;
+    background: linear-gradient(155deg, #ffffff 0%, #f5f7fa 52%, #e6ebf2 100%);
+    border: 1.5px solid #cfd6e0;
+    box-shadow:
+      0 24px 56px rgba(0, 0, 0, 0.55),
+      0 0 64px -12px rgba(108, 235, 178, 0.16),
+      inset 0 2px 2px rgba(255, 255, 255, 0.95),
+      inset 0 -4px 8px rgba(140, 152, 168, 0.25);
+    display: block;
+  }
+  html.embed .chassis::before {
+    content: "";
+    position: absolute;
+    inset: 4.5%;
+    border-radius: 9%;
+    background: #0d1015;
+    box-shadow:
+      inset 0 1px 2px rgba(255, 255, 255, 0.14),
+      0 1px 2px rgba(20, 24, 31, 0.2);
+    pointer-events: none;
+    z-index: 0;
+  }
+  html.embed .chassis::after {
+    content: "";
+    position: absolute;
+    right: -3.5px;
+    top: 42%;
+    width: 3px;
+    height: 13%;
+    border-radius: 0 2px 2px 0;
+    background: #c5cedb;
+    pointer-events: none;
+  }
+  html.embed .bezel-glass {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: 8%;
+    border: 0;
+    box-shadow: none;
+    background: #000;
+  }
+  html.embed .screen-sleep-overlay {
+    background: #000;
+    font-size: 11px;
+    text-align: center;
+    padding: 12px;
+  }
+  html.embed .side-buttons {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 0;
+    margin: 0;
+    display: block;
+    pointer-events: none;
+    z-index: 5;
+  }
+  html.embed .hw-btn {
+    position: absolute;
+    top: -11px;
+    transform: translateX(-50%);
+    width: 14.2%;
+    min-width: 38px;
+    height: 12px;
+    min-height: 0;
+    padding: 0;
+    writing-mode: horizontal-tb;
+    font-size: 0;
+    line-height: 0;
+    color: transparent;
+    letter-spacing: 0;
+    border-radius: 6px 6px 2px 2px;
+    background: linear-gradient(180deg, #ffffff 0%, #edf1f6 70%, #d4dce6 100%);
+    border: 1.5px solid #bfc8d6;
+    border-bottom: 0;
+    box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.28);
+    pointer-events: auto;
+    transition: transform 110ms ease, border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+  }
+  html.embed .hw-btn:hover {
+    border-color: #6cebb2;
+    box-shadow: 0 -2px 10px rgba(108, 235, 178, 0.35);
+    transform: translateX(-50%) translateY(1px);
+  }
+  html.embed .hw-btn:active {
+    background: linear-gradient(180deg, #e6edf5 0%, #cfd8e4 100%);
+    transform: translateX(-50%) translateY(3px);
+  }
+  html.embed .hw-btn:focus-visible {
+    outline: 2px solid #6cebb2;
+    outline-offset: 2px;
+  }
+  html.embed #btnBoot { left: 27%; }
+  html.embed #btnPwr  { left: 50%; }
+  html.embed #btnUser { left: 73%; }
+  html.embed .embed-shake-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 999px;
+    border: 1px solid rgba(232, 238, 247, 0.16);
+    background: rgba(20, 26, 36, 0.88);
+    color: #c8d3e3;
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition: border-color 140ms ease, color 140ms ease, background 140ms ease, transform 100ms ease;
+  }
+  html.embed .embed-shake-btn:hover {
+    border-color: rgba(108, 235, 178, 0.5);
+    color: #6cebb2;
+    background: rgba(26, 34, 46, 0.96);
+  }
+  html.embed .embed-shake-btn:active {
+    transform: translateY(1px);
+  }
+  html.embed .embed-shake-btn:focus-visible {
+    outline: 2px solid #6cebb2;
+    outline-offset: 2px;
+  }
 </style>
+<script>
+if (new URLSearchParams(location.search).get("embed") === "1") {
+  document.documentElement.classList.add("embed");
+  if (window.self === window.top) document.documentElement.classList.add("embed-standalone");
+}
+</script>
 </head>
 <body>
 
@@ -921,6 +1110,8 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <span>健康 <strong id="stHealth">100</strong></span>
       <span>坐标 <strong id="stCoord">--,--</strong></span>
     </div>
+
+    <button class="embed-shake-btn" id="btnEmbedShake" type="button" title="模拟 QMI8658 摇晃（孵蛋 / 互动，快捷键 Space）">摇晃（孵蛋 / 互动）</button>
   </section>
 
   <!-- RIGHT: Hardware Rig + Option 3 Hot-Update + Flash/NVS Inspector -->
@@ -3594,6 +3785,18 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
 
   // Sensor & Time controls
   document.getElementById("btnShake").addEventListener("click", triggerShake);
+  const btnEmbedShake = document.getElementById("btnEmbedShake");
+  if (btnEmbedShake) btnEmbedShake.addEventListener("click", triggerShake);
+  if (document.documentElement.classList.contains("embed")) {
+    const bb = document.getElementById("btnBoot");
+    const bp = document.getElementById("btnPwr");
+    const bu = document.getElementById("btnUser");
+    if (bb) { bb.title = "顶部左键 · GPIO0 / BOOT：状态页 / 返回 (快捷键 S)"; bb.setAttribute("aria-label", bb.title); }
+    if (bp) { bp.title = "顶部中键 · PWR：锁屏息屏 / 唤醒亮屏 (快捷键 P)"; bp.setAttribute("aria-label", bp.title); }
+    if (bu) { bu.title = "顶部右键 · GPIO18 / USER：切换三套点阵主题 (快捷键 T)"; bu.setAttribute("aria-label", bu.title); }
+    const sleepHint = document.querySelector("#sleepOverlay div:nth-child(2)");
+    if (sleepHint) sleepHint.textContent = "点击屏幕或顶键唤醒";
+  }
   document.getElementById("btnSteps").addEventListener("click", () => {
     pet.addSteps(50);
     synth.play("Beep");

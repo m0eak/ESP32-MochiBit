@@ -13,7 +13,7 @@
 ![Version](https://img.shields.io/badge/firmware-v1.4.9-111111) ![License](https://img.shields.io/badge/license-GPLv3-111111) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5.5-111111) ![C++17](https://img.shields.io/badge/core-C%2B%2B17-111111) ![MochiVM](https://img.shields.io/badge/sandbox-MochiVM_v1-111111)<br>
 ![Waveshare 2.16 AMOLED](https://img.shields.io/badge/Waveshare_2.16%22_AMOLED-Hardware_Verified-0077cc) ![ST7789 3-Btn](https://img.shields.io/badge/ST7789_240%C3%97240-Reference_Port_(Build_Only)-8a6d3b) ![Web Sim](https://img.shields.io/badge/Browser_Simulator-1%3A1_Zero_Deps-555555)
 
-**[快速上手](#快速上手)** &nbsp;·&nbsp; **[在线互动说明书](https://m0eak.github.io/ESP32-MochiBit/manual/)** &nbsp;·&nbsp; **[在线 1:1 模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)** &nbsp;·&nbsp; **[固件 Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** &nbsp;·&nbsp; **[制作插件](#制作与分享社区插件)** &nbsp;·&nbsp; **[源码编译](#从源码编译与本地开发)**
+**[项目官网 & 在线试玩](https://m0eak.github.io/ESP32-MochiBit/)** &nbsp;·&nbsp; **[快速上手](#快速上手)** &nbsp;·&nbsp; **[在线互动说明书](https://m0eak.github.io/ESP32-MochiBit/manual/)** &nbsp;·&nbsp; **[完整调试版模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)** &nbsp;·&nbsp; **[固件 Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** &nbsp;·&nbsp; **[制作插件](#制作与分享社区插件)** &nbsp;·&nbsp; **[源码编译](#从源码编译与本地开发)**
 
 <br>
 
@@ -44,9 +44,9 @@
 
 ## 快速上手
 
-### 1 · 零硬件先体验：浏览器 1:1 预演模拟器
+### 1 · 零硬件先体验：项目官网 & 在线试玩
 
-直接访问 **[在线 1:1 浏览器模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)**（或离线打开仓内单文件 [`platform/sim_web/index.html`](platform/sim_web/index.html)），即可完整体验 1:1 点阵渲染、Web Audio 8-bit 音效、摇晃孵蛋、投喂、小游戏、毕业送别留蛋，以及直接拖入 `.tspr` / `.mfd` / `.mgm` / PNG 图片本地试玩。支持键盘快捷键：`Space` 摇晃 · `T` 切换主题 · `S` 状态页 · `P` 息屏 · `W` 计步 · `=` 快进 1 小时 · `←/→/Enter/Esc` 操作小游戏。
+直接访问 **[项目官网 & 在线试玩](https://m0eak.github.io/ESP32-MochiBit/)**（纯净真机外观 `?embed=1` 嵌入试玩），或打开 **[完整调试版模拟器 `/sim/`](https://m0eak.github.io/ESP32-MochiBit/sim/)** / 离线单文件 [`platform/sim_web/index.html`](platform/sim_web/index.html)，即可完整体验 1:1 点阵渲染、Web Audio 8-bit 音效、摇晃孵蛋、投喂、小游戏、毕业送别留蛋，以及直接拖入 `.tspr` / `.mfd` / `.mgm` / PNG 图片本地试玩。支持键盘快捷键：`Space` 摇晃 · `T` 切换主题 · `S` 状态页 · `P` 息屏 · `W` 计步 · `=` 快进 1 小时 · `←/→/Enter/Esc` 操作小游戏。
 
 ### 2 · 网页 1 分钟刷机（无需安装任何开发环境）
 
@@ -192,8 +192,8 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 
 ### 3 · CI 回归与自动发版流水线
 
-- **[`.github/workflows/ci-tests.yml`](.github/workflows/ci-tests.yml)**：每次 `push` / PR 自动执行 PC C++17 CTest、28 项 Python 工具测试，以及 `wifi_portal.cpp` / `sim_web/index.html` / `docs/manual/*` 的 Node JS 语法校验；
-- **[`.github/workflows/release-ota.yml`](.github/workflows/release-ota.yml)**：基于单一版本源 [`firmware/CMakeLists.txt`](firmware/CMakeLists.txt)（`PROJECT_VER`）与 [`tools/release_version.py`](tools/release_version.py) 驱动发版——修改 `PROJECT_VER` 推送到 `main`（或手动 `workflow_dispatch` 选择 `patch/minor/major/custom`）会自动校验版本防降级、打同名 Git Tag、构建已实测机型（`waveshare_s3_amoled_216`）的 `*_app.bin` 与 `*_full.bin` 发布 GitHub Release（未实测的 `esp32s3_st7789_240_3btn` 在发版矩阵中暂注释保留），并部署近 4 个版本的 `/ota/`、`/manual/` 与 `/sim/` 到 GitHub Pages。
+- **[`.github/workflows/ci-tests.yml`](.github/workflows/ci-tests.yml)**：每次 `push` / PR 自动执行 PC C++17 CTest、28 项 Python 工具测试，以及官网 `platform/site/site.js` / `wifi_portal.cpp` / `sim_web/index.html` / `docs/manual/*` 的 Node JS 语法校验；
+- **[`.github/workflows/release-ota.yml`](.github/workflows/release-ota.yml)**：基于单一版本源 [`firmware/CMakeLists.txt`](firmware/CMakeLists.txt)（`PROJECT_VER`）与 [`tools/release_version.py`](tools/release_version.py) 驱动发版——修改 `PROJECT_VER` 推送到 `main`（或手动 `workflow_dispatch` 选择 `patch/minor/major/custom`）会自动校验版本防降级、打同名 Git Tag、构建已实测机型（`waveshare_s3_amoled_216`）的 `*_app.bin` 与 `*_full.bin` 发布 GitHub Release（未实测的 `esp32s3_st7789_240_3btn` 在发版矩阵中暂注释保留），并部署官网根页面以及近 4 个版本的 `/ota/`、`/manual/` 与 `/sim/` 到 GitHub Pages。
 
 ---
 
