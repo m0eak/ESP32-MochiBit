@@ -37,7 +37,7 @@ endif()
 
 # Inject semantic release version into esp_app_desc_t.version (override via -DPROJECT_VER=x.y.z in CI)
 if(NOT DEFINED PROJECT_VER OR "${PROJECT_VER}" STREQUAL "")
-    set(PROJECT_VER "1.4.5")
+    set(PROJECT_VER "1.4.6")
 endif()
 
 # Isolate sdkconfig inside each board's build directory by default so switching boards NEVER

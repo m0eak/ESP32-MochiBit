@@ -10,7 +10,7 @@
 宠物（`.tspr`）、食物（`.mfd`）、沙箱小游戏（`.mgm`）全部热插拔，手机连热点或家里 Wi-Fi 即可逛社区商店一键安装。<br>
 零服务器 Web OTA 空中升级 + `.msav` 存档备份，不重刷固件也能长期陪伴。
 
-![Version](https://img.shields.io/badge/firmware-v1.4.5-111111) ![License](https://img.shields.io/badge/license-GPLv3-111111) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5.5-111111) ![C++17](https://img.shields.io/badge/core-C%2B%2B17-111111) ![MochiVM](https://img.shields.io/badge/sandbox-MochiVM_v1-111111)<br>
+![Version](https://img.shields.io/badge/firmware-v1.4.6-111111) ![License](https://img.shields.io/badge/license-GPLv3-111111) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5.5-111111) ![C++17](https://img.shields.io/badge/core-C%2B%2B17-111111) ![MochiVM](https://img.shields.io/badge/sandbox-MochiVM_v1-111111)<br>
 ![Waveshare 2.16 AMOLED](https://img.shields.io/badge/Waveshare_2.16%22_AMOLED-Hardware_Verified-0077cc) ![ST7789 3-Btn](https://img.shields.io/badge/ST7789_240%C3%97240-Reference_Port_(Build_Only)-8a6d3b) ![Web Sim](https://img.shields.io/badge/Browser_Simulator-1%3A1_Zero_Deps-555555)
 
 **[快速上手](#快速上手)** &nbsp;·&nbsp; **[在线互动说明书](https://m0eak.github.io/ESP32-MochiBit/manual/)** &nbsp;·&nbsp; **[在线 1:1 模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)** &nbsp;·&nbsp; **[固件 Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** &nbsp;·&nbsp; **[制作插件](#制作与分享社区插件)** &nbsp;·&nbsp; **[源码编译](#从源码编译与本地开发)**
@@ -50,7 +50,7 @@
 
 ### 2 · 网页 1 分钟刷机（无需安装开发环境）
 
-先从 **[GitHub Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** 下载对应开发板的固件包，并记住两句话：**第一次刷入选 `full.bin`（地址 `0x0`）；以后日常升级走手机 Web OTA（默认已内置官方源 `https://m0eak.github.io/ESP32-MochiBit/ota/latest.json`），或 USB 选 `app.bin`（地址 `0x20000`，绝不勾选 `Erase all`）。**
+先从 **[GitHub Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** 下载固件包（当前预编译发布与在线 OTA 仅提供已真机实测的 **Waveshare 2.16" AMOLED** 版本；`esp32s3_st7789_240_3btn` 参考样板请从源码自行编译），并记住两句话：**第一次刷入选 `full.bin`（地址 `0x0`）；以后日常升级走手机 Web OTA（默认已内置官方源 `https://m0eak.github.io/ESP32-MochiBit/ota/latest.json`），或 USB 选 `app.bin`（地址 `0x20000`，绝不勾选 `Erase all`）。**
 
 | 场景 | 选用的固件包 | Flash Address | `Erase all` | 存档 & Wi-Fi (`nvs`) | 已装插件 (`pets`) |
 | :--- | :--- | :---: | :---: | :---: | :---: |
@@ -181,15 +181,15 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 ### 3 · CI 回归与自动发版流水线
 
 - **[`.github/workflows/ci-tests.yml`](.github/workflows/ci-tests.yml)**：每次 `push` / PR 自动执行 PC C++17 CTest、28 项 Python 工具测试，以及 `wifi_portal.cpp` / `sim_web/index.html` / `docs/manual/*` 的 Node JS 语法校验；
-- **[`.github/workflows/release-ota.yml`](.github/workflows/release-ota.yml)**：基于单一版本源 [`firmware/CMakeLists.txt`](firmware/CMakeLists.txt)（`PROJECT_VER`）与 [`tools/release_version.py`](tools/release_version.py) 驱动发版——修改 `PROJECT_VER` 推送到 `main`（或手动 `workflow_dispatch` 选择 `patch/minor/major/custom`）会自动校验版本防降级、打同名 Git Tag、构建双板 `*_app.bin` 与 `*_full.bin` 发布 GitHub Release，并部署近 4 个版本的 `/ota/`、`/manual/` 与 `/sim/` 到 GitHub Pages。
+- **[`.github/workflows/release-ota.yml`](.github/workflows/release-ota.yml)**：基于单一版本源 [`firmware/CMakeLists.txt`](firmware/CMakeLists.txt)（`PROJECT_VER`）与 [`tools/release_version.py`](tools/release_version.py) 驱动发版——修改 `PROJECT_VER` 推送到 `main`（或手动 `workflow_dispatch` 选择 `patch/minor/major/custom`）会自动校验版本防降级、打同名 Git Tag、构建已实测机型（`waveshare_s3_amoled_216`）的 `*_app.bin` 与 `*_full.bin` 发布 GitHub Release（未实测的 `esp32s3_st7789_240_3btn` 在发版矩阵中暂注释保留），并部署近 4 个版本的 `/ota/`、`/manual/` 与 `/sim/` 到 GitHub Pages。
 
 ---
 
 ## 硬件外设、分区与项目文档
 
 > [!NOTE]
-> **实机测试范围说明**：作者目前**仅在 Waveshare ESP32-S3-Touch-AMOLED-2.16（SKU 33969，16 MiB Flash + 8 MiB PSRAM）这一款机型上完成了全链路真机实测**（含触控、顶面三键、ES8311 音频、QMI8658 IMU、PCF85063 RTC、LittleFS 热装插件、Wi-Fi 门户与双槽 Web OTA）。  
-> 另一款 `esp32s3_st7789_240_3btn`（4 MiB Flash / 0 PSRAM / ST7789 240×240 无触控三键）目前为**参考适配样板**，已通过 ESP-IDF v5.5.5 编译、1.5 MiB OTA 分区余量验证与 PC 回归测试，但**尚未在实体开发板上实测**——如果你手头有该类硬件，欢迎按需核对引脚并提 Issue / PR 一起完善！
+> **实机测试范围说明**：作者目前**仅在 Waveshare ESP32-S3-Touch-AMOLED-2.16（SKU 33969，16 MiB Flash + 8 MiB PSRAM）这一款机型上完成了全链路真机实测**（含触控、顶面三键、ES8311 音频、QMI8658 IMU、PCF85063 RTC、LittleFS 热装插件、Wi-Fi 门户与双槽 Web OTA），因此 GitHub Releases 与线上 OTA 清单目前仅自动发布该机型固件。  
+> 另一款 `esp32s3_st7789_240_3btn`（4 MiB Flash / 0 PSRAM / ST7789 240×240 无触控三键）目前为**参考适配样板**，已通过 ESP-IDF v5.5.5 编译、1.5 MiB OTA 分区余量验证与 PC 回归测试，但**尚未在实体开发板上实测**（已在发版工作流中暂注释关闭）——如果你手头有该类硬件，欢迎拉取源码按需核对引脚自行编译并提 Issue / PR 一起完善！
 
 | 模块 | 芯片 / 总线（Waveshare SKU 33969） | 固件实现 |
 | :--- | :--- | :--- |

@@ -181,9 +181,10 @@ jobs:
           - board: waveshare_s3_amoled_216
             target: esp32s3
             max_ota_bytes: 3145728
-          - board: esp32s3_st7789_240_3btn
-            target: esp32s3
-            max_ota_bytes: 1572864
+          # Temporarily disabled until verified on physical ST7789 hardware (source port kept intact):
+          # - board: esp32s3_st7789_240_3btn
+          #   target: esp32s3
+          #   max_ota_bytes: 1572864
     steps:
       - name: Checkout tagged release commit
         uses: actions/checkout@v4
@@ -257,7 +258,9 @@ jobs:
 
           mkdir -p dist/ota dist/manual dist/sim
           shopt -s nullglob
-          EXPECTED_SPECS=("waveshare_s3_amoled_216:3145728" "esp32s3_st7789_240_3btn:1572864")
+          # Temporarily only publishing hardware-verified Waveshare 2.16" AMOLED;
+          # uncomment esp32s3_st7789_240_3btn:1572864 alongside the build matrix above once hardware-verified.
+          EXPECTED_SPECS=("waveshare_s3_amoled_216:3145728")
           STAGED_APPS=(staged-boards/*_app.bin)
           if [ "${#STAGED_APPS[@]}" -ne "${#EXPECTED_SPECS[@]}" ]; then
             echo "Unexpected staged *_app.bin count: got ${#STAGED_APPS[@]}, expected ${#EXPECTED_SPECS[@]}" >&2
