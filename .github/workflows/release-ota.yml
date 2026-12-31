@@ -88,15 +88,27 @@ jobs:
 
           emit_outputs() {
             local should="$1" ver="$2" tag="$3" sha="$4" note="$5"
+            local delim="EOF_RELEASE_NOTES_${RANDOM}_$$"
+            while [[ "$note" == *"$delim"* ]]; do
+              delim="${delim}_${RANDOM}"
+            done
             {
               echo "should_release=${should}"
               echo "version=${ver}"
               echo "tag=${tag}"
               echo "release_sha=${sha}"
-              echo "notes<<EOF_RELEASE_NOTES"
+              echo "notes<<${delim}"
               printf '%s\n' "${note}"
-              echo "EOF_RELEASE_NOTES"
+              echo "${delim}"
             } >> "$GITHUB_OUTPUT"
+          }
+
+          resolve_notes() {
+            local target_ver="$1" target_ref="$2" manual_note="${3:-}"
+            python3 tools/release_version.py notes \
+              --version="$target_ver" \
+              --ref="$target_ref" \
+              --manual="$manual_note"
           }
 
           git config user.name "github-actions[bot]"
@@ -125,16 +137,18 @@ jobs:
             fi
 
             check_downgrade "$VER"
+            NOTES="$(resolve_notes "$VER" "$HEAD_SHA" "")"
             git tag -a "$TAG" -m "ESP32-MochiBit ${TAG}" "$HEAD_SHA"
             git push origin "refs/tags/${TAG}"
-            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "ESP32-MochiBit release ${TAG}"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES"
 
           elif [ "$EVENT_NAME" = "push" ] && [[ "$REF" == refs/tags/v* ]]; then
             VER="${REF_NAME#v}"
             TAG="${REF_NAME}"
             python3 tools/release_version.py check --expected "$VER"
             check_downgrade "$VER"
-            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "ESP32-MochiBit release ${TAG}"
+            NOTES="$(resolve_notes "$VER" "$HEAD_SHA" "")"
+            emit_outputs "true" "$VER" "$TAG" "$HEAD_SHA" "$NOTES"
 
           elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             if [ "$REF" != "refs/heads/main" ]; then
@@ -158,9 +172,9 @@ jobs:
               git push origin HEAD:main
             fi
             RELEASE_SHA="$(git rev-parse HEAD)"
+            NOTES="$(resolve_notes "$VER" "$RELEASE_SHA" "$INPUT_NOTES")"
             git tag -a "$TAG" -m "ESP32-MochiBit ${TAG}" "$RELEASE_SHA"
             git push origin "refs/tags/${TAG}"
-            NOTES="${INPUT_NOTES:-ESP32-MochiBit release ${TAG}}"
             emit_outputs "true" "$VER" "$TAG" "$RELEASE_SHA" "$NOTES"
 
           else
@@ -276,7 +290,7 @@ jobs:
               --out-dir dist/ota \
               --base-url "$PAGES_BASE" \
               --release-url "$RELEASE_URL" \
-              --notes "$NOTES" \
+              --notes="$NOTES" \
               --expected-board "$BOARD_SLUG" --expected-version "$RAW_VER" --max-size "$MAX_OTA_BYTES"
           done
           cp staged-boards/*_full.bin staged-boards/*_ota_data_initial.bin dist/
@@ -312,11 +326,12 @@ jobs:
             rm -rf "$TMP_CHK"
             gh release upload "$TAG" --repo "$REPO_FULL" --clobber \
               dist/ota/*_app.bin dist/*_full.bin dist/*_ota_data_initial.bin
+            gh release edit "$TAG" --repo "$REPO_FULL" --notes="$NOTES"
           else
             gh release create "$TAG" --repo "$REPO_FULL" \
               --target "$BUILD_SHA" \
               --title "ESP32-MochiBit $TAG" \
-              --notes "$NOTES" \
+              --notes="$NOTES" \
               dist/ota/*_app.bin dist/*_full.bin dist/*_ota_data_initial.bin
           fi
 

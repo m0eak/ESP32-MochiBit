@@ -10,7 +10,7 @@
 宠物（`.tspr`）、食物（`.mfd`）、沙箱小游戏（`.mgm`）全部热插拔，手机连热点或家里 Wi-Fi 即可逛社区商店一键安装。<br>
 零服务器 Web OTA 空中升级 + `.msav` 存档备份，不重刷固件也能长期陪伴。
 
-![Version](https://img.shields.io/badge/firmware-v1.4.8-111111) ![License](https://img.shields.io/badge/license-GPLv3-111111) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5.5-111111) ![C++17](https://img.shields.io/badge/core-C%2B%2B17-111111) ![MochiVM](https://img.shields.io/badge/sandbox-MochiVM_v1-111111)<br>
+![Version](https://img.shields.io/badge/firmware-v1.4.9-111111) ![License](https://img.shields.io/badge/license-GPLv3-111111) ![ESP-IDF](https://img.shields.io/badge/ESP--IDF-v5.5.5-111111) ![C++17](https://img.shields.io/badge/core-C%2B%2B17-111111) ![MochiVM](https://img.shields.io/badge/sandbox-MochiVM_v1-111111)<br>
 ![Waveshare 2.16 AMOLED](https://img.shields.io/badge/Waveshare_2.16%22_AMOLED-Hardware_Verified-0077cc) ![ST7789 3-Btn](https://img.shields.io/badge/ST7789_240%C3%97240-Reference_Port_(Build_Only)-8a6d3b) ![Web Sim](https://img.shields.io/badge/Browser_Simulator-1%3A1_Zero_Deps-555555)
 
 **[快速上手](#快速上手)** &nbsp;·&nbsp; **[在线互动说明书](https://m0eak.github.io/ESP32-MochiBit/manual/)** &nbsp;·&nbsp; **[在线 1:1 模拟器](https://m0eak.github.io/ESP32-MochiBit/sim/)** &nbsp;·&nbsp; **[固件 Releases](https://github.com/m0eak/ESP32-MochiBit/releases)** &nbsp;·&nbsp; **[制作插件](#制作与分享社区插件)** &nbsp;·&nbsp; **[源码编译](#从源码编译与本地开发)**
@@ -209,7 +209,7 @@ python3 -m unittest discover -s tests -p "test_*.py" -v
 | `pets` | `0x620000`（8M 为 `0x420000`，4M 为 `0x320000`） | **9.875 MiB** / 3.875 MiB / 896 KiB | 外部 `.tspr` / `.mfd` / `.mgm` 插件存储 |
 
 **完整技术文档索引**：
-- [玩家图文使用手册](docs/user-manual.md) · [项目进度与接口契约](docs/pet-upload-and-roadmap.md) · [管理门户 UI 视觉升级报告](docs/portal-ui-redesign-report.md)
+- [更新日志（Changelog）](CHANGELOG.md) · [玩家图文使用手册](docs/user-manual.md) · [项目进度与接口契约](docs/pet-upload-and-roadmap.md) · [管理门户 UI 视觉升级报告](docs/portal-ui-redesign-report.md)
 - [v1.3/v1.4 插件架构与安全边界](docs/v1.3-plugin-architecture-design.md) · [零服务器 Web OTA 规范](docs/ota-design.md) · [`.msav` 存档备份规范](docs/save-backup-design.md)
 
 <details>

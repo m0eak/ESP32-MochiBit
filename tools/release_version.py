@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -20,9 +21,17 @@ if str(SCRIPT_DIR) not in sys.path:
 from pack_ota_release import ImageInspectError, VERSION_RE, parse_semver
 
 DEFAULT_CMAKE_PATH = SCRIPT_DIR.parent / "firmware" / "CMakeLists.txt"
+DEFAULT_CHANGELOG_PATH = SCRIPT_DIR.parent / "CHANGELOG.md"
 PROJECT_VER_LINE_RE = re.compile(
     r'^([ \t]*set\(\s*PROJECT_VER\s+")([^"]+)("\s*\)[ \t]*)$',
     re.MULTILINE,
+)
+CHANGELOG_HEADING_RE = re.compile(
+    r'^##[ \t]+\[?v?([0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?)\]?(?:[ \t]*(?:[-–—(].*)?)?[ \t]*$'
+)
+NOISE_COMMIT_PREFIXES = (
+    "chore(community):",
+    "chore(release): bump firmware version to ",
 )
 
 
@@ -82,6 +91,106 @@ def write_project_ver(new_ver: str, cmake_path: Path = DEFAULT_CMAKE_PATH) -> st
     return new_ver
 
 
+def normalize_version(raw: str) -> str:
+    ver = raw.strip()
+    if ver.startswith("v"):
+        ver = ver[1:]
+    parse_semver(ver)
+    return ver
+
+
+def extract_changelog_notes(version: str, changelog_path: Path = DEFAULT_CHANGELOG_PATH) -> str | None:
+    ver = normalize_version(version)
+    if not changelog_path.is_file():
+        return None
+    lines = changelog_path.read_text(encoding="utf-8").replace("\r\n", "\n").splitlines()
+    collecting = False
+    captured: list[str] = []
+    for line in lines:
+        if line.startswith("## ") or line.startswith("##\t"):
+            m = CHANGELOG_HEADING_RE.match(line)
+            if collecting:
+                break
+            if m and m.group(1) == ver:
+                collecting = True
+                continue
+        elif collecting:
+            captured.append(line)
+    body = "\n".join(captured).strip()
+    return body or None
+
+
+def collect_git_commit_notes(
+    version: str,
+    ref: str = "HEAD",
+    repo_dir: Path | None = None,
+    max_commits: int = 12,
+) -> str | None:
+    ver = normalize_version(version)
+    cwd = str(repo_dir or SCRIPT_DIR.parent)
+    tag = f"v{ver}"
+
+    prev_tag = ""
+    desc = subprocess.run(
+        ["git", "describe", "--tags", "--abbrev=0", "--match", "v*.*.*", "--exclude", tag, ref],
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if desc.returncode == 0:
+        prev_tag = desc.stdout.strip()
+
+    rev_range = f"{prev_tag}..{ref}" if prev_tag else ref
+    log_cmd = ["git", "log", rev_range, "--no-merges", "--pretty=format:%s"]
+    if not prev_tag:
+        log_cmd.append(f"--max-count={max(200, max_commits * 4)}")
+    log = subprocess.run(
+        log_cmd,
+        cwd=cwd,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if log.returncode != 0:
+        return None
+
+    items: list[str] = []
+    for subj in log.stdout.splitlines():
+        s = subj.strip()
+        if not s:
+            continue
+        if any(s.startswith(prefix) for prefix in NOISE_COMMIT_PREFIXES):
+            continue
+        items.append(f"- {s}")
+        if len(items) >= max_commits:
+            break
+    return "\n".join(items) if items else None
+
+
+def resolve_release_notes(
+    version: str,
+    manual_notes: str = "",
+    changelog_path: Path = DEFAULT_CHANGELOG_PATH,
+    ref: str = "HEAD",
+    repo_dir: Path | None = None,
+    max_chars: int = 1500,
+) -> str:
+    ver = normalize_version(version)
+    manual = manual_notes.replace("\r\n", "\n").strip()
+    if manual:
+        notes = manual
+    else:
+        notes = (
+            extract_changelog_notes(ver, changelog_path)
+            or collect_git_commit_notes(ver, ref=ref, repo_dir=repo_dir)
+            or f"ESP32-MochiBit release v{ver}"
+        )
+    if max_chars > 4 and len(notes) > max_chars:
+        notes = notes[: max_chars - 4].rstrip() + "\n..."
+    return notes
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="ESP32-MochiBit firmware version helper")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -99,16 +208,24 @@ def main(argv: list[str] | None = None) -> int:
     p_bump.add_argument("--file", type=Path, default=DEFAULT_CMAKE_PATH)
     p_bump.add_argument("--write", action="store_true", help="Write bumped version back to CMakeLists.txt")
 
+    p_notes = sub.add_parser(
+        "notes",
+        help="Resolve release notes (manual > CHANGELOG.md > git commits > default)",
+    )
+    p_notes.add_argument("--version", required=True, help="Release SemVer (with or without leading v)")
+    p_notes.add_argument("--manual", default="", help="Optional manual override notes")
+    p_notes.add_argument("--changelog", type=Path, default=DEFAULT_CHANGELOG_PATH)
+    p_notes.add_argument("--ref", default="HEAD", help="Git ref used for commit-log fallback")
+    p_notes.add_argument("--repo-dir", type=Path, default=SCRIPT_DIR.parent)
+    p_notes.add_argument("--max-chars", type=int, default=1500)
+
     args = parser.parse_args(argv)
     try:
         if args.cmd == "read":
             print(read_project_ver(args.file))
             return 0
         if args.cmd == "check":
-            expected = args.expected.strip()
-            if expected.startswith("v"):
-                expected = expected[1:]
-            parse_semver(expected)
+            expected = normalize_version(args.expected)
             actual = read_project_ver(args.file)
             if actual != expected:
                 print(
@@ -124,6 +241,18 @@ def main(argv: list[str] | None = None) -> int:
             if args.write and nxt != cur:
                 write_project_ver(nxt, args.file)
             print(nxt)
+            return 0
+        if args.cmd == "notes":
+            print(
+                resolve_release_notes(
+                    args.version,
+                    manual_notes=args.manual,
+                    changelog_path=args.changelog,
+                    ref=args.ref,
+                    repo_dir=args.repo_dir,
+                    max_chars=args.max_chars,
+                )
+            )
             return 0
     except (ValueError, ImageInspectError) as exc:
         print(f"error: {exc}", file=sys.stderr)

@@ -1713,7 +1713,7 @@ $("btn-ota-chk").onclick=async()=>{
       ? `当前已是最新版本 <b>v${esc(entry.version)}</b>（暂无更新）`
       : `发现新版本 <b>v${esc(entry.version)}</b>`;
     const btnTxt=same ? "重新刷写此版本" : "下载并一键空中升级";
-    box.innerHTML=`<div class="banner ${same?"":"good"}">${headTxt}<br>体积：${entry.size?(entry.size/1024).toFixed(1)+" KB":"--"} · SHA256：<code>${esc(sha.slice(0,12))}...</code><div class="meta" style="margin-top:4px">${esc(entry.notes||"")}</div><div class="btns" style="margin-top:8px"><button class="pri" id="btn-ota-go">${btnTxt}</button></div></div>`;
+    box.innerHTML=`<div class="banner ${same?"":"good"}">${headTxt}<br>体积：${entry.size?(entry.size/1024).toFixed(1)+" KB":"--"} · SHA256：<code>${esc(sha.slice(0,12))}...</code><div class="meta" style="margin-top:4px;white-space:pre-line">${esc(entry.notes||"")}</div><div class="btns" style="margin-top:8px"><button class="pri" id="btn-ota-go">${btnTxt}</button></div></div>`;
     $("btn-ota-go").onclick=async()=>{
       if(otaBusy)return;
       const yes=await showConfirmModal(
